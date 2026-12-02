@@ -134,7 +134,7 @@ const string REASON_PREFIX = "Reason:"
 // 9999-12-31 23:59:59.999 UTC in milliseconds, the latest time a record can hold.
 const int MAX_TIMESTAMP = 253402300799999
 const int MAX_LABELS = 500
-const int MAX_BARS = 100000
+const int MAX_CANDLES = 100000
 const int MAX_ISSUES = 20
 
 // @enum Size presets for circles and labels. Field titles appear in the dropdowns.
@@ -198,12 +198,12 @@ type EntryGroup
 type EntryDrawing
     EntryPoint ep
     EntryGroup group
-    int barPosition
+    int candlePosition
 
 var array<EntryGroup> groups = array.new<EntryGroup>()
 var array<string> issues = array.new<string>()
-var array<int> barOpenTimes = array.new<int>()
-var array<int> barCloseTimes = array.new<int>()
+var array<int> candleOpenTimes = array.new<int>()
+var array<int> candleCloseTimes = array.new<int>()
 var array<label> circles = array.new<label>()
 var array<label> captions = array.new<label>()
 var array<line> priceLines = array.new<line>()
@@ -397,21 +397,21 @@ tableTextSize() =>
 //           overnight, weekend, or session gap matches no candle, so its circle
 //           can't land on a candle on the other side of the gap.
 // @param timestampValue UNIX time in milliseconds.
-// @returns Index into `barOpenTimes` and `barCloseTimes`, or -1 when no loaded candle
+// @returns Index into `candleOpenTimes` and `candleCloseTimes`, or -1 when no loaded candle
 //          contains the timestamp.
-barPositionAt(int timestampValue) =>
+candlePositionAt(int timestampValue) =>
     int lo = 0
-    int hi = array.size(barOpenTimes) - 1
+    int hi = array.size(candleOpenTimes) - 1
     int found = -1
     while lo <= hi
         int middle = int(math.floor((lo + hi) / 2.0))
-        if array.get(barOpenTimes, middle) <= timestampValue
+        if array.get(candleOpenTimes, middle) <= timestampValue
             found := middle
             lo := middle + 1
         else
             hi := middle - 1
     if found >= 0
-        int closing = array.get(barCloseTimes, found)
+        int closing = array.get(candleCloseTimes, found)
         if na(closing) or timestampValue >= closing
             found := -1
     found
@@ -437,7 +437,7 @@ entryCaption(EntryPoint ep) =>
 
 // @function Draws one entry: a circle at its price on its candle, plus a caption
 //           when the entry has text to show. Adds the drawings to `circles`,
-//           `captions`, and `priceLines`. Reads `barOpenTimes` and the Circle
+//           `captions`, and `priceLines`. Reads `candleOpenTimes` and the Circle
 //           appearance and Price line inputs.
 // @param drawing Entry to draw, with its group and candle. The function draws an
 //        entry with a non-empty `problem` as an error.
@@ -451,15 +451,15 @@ drawEntry(EntryDrawing drawing) =>
     string details = heading + "\nPrice: " + formatPrice(ep.price) + "\n" + formatUtcTime(ep.timestamp) + " UTC" + (isError or ep.shortLabel == "" ? "" : "\nLabel: " + ep.shortLabel) + (isError or ep.reason == "" ? "" : "\n" + ep.reason)
     // The circle and its caption sit on the open time of the candle that holds the
     // record's time, the same x the price line centers on. The tooltip keeps the exact time.
-    int candleTime = array.get(barOpenTimes, drawing.barPosition)
+    int candleTime = array.get(candleOpenTimes, drawing.candlePosition)
     // The circle label has no text, so it stays round. Its center sits on the
     // recorded price, with no offset.
     array.push(circles, label.new(candleTime, ep.price, "", xloc = xloc.bar_time, yloc = yloc.price, color = markerColor, style = label.style_circle, size = circleSizePoints(), tooltip = details, force_overlay = true))
     bool hasLine = not isError and ep.linePrice > 0
     if hasLine
         // The line stops at the first or last loaded candle.
-        int leftTime = array.get(barOpenTimes, math.max(drawing.barPosition - lineCandlesInput, 0))
-        int rightTime = array.get(barOpenTimes, math.min(drawing.barPosition + lineCandlesInput, array.size(barOpenTimes) - 1))
+        int leftTime = array.get(candleOpenTimes, math.max(drawing.candlePosition - lineCandlesInput, 0))
+        int rightTime = array.get(candleOpenTimes, math.min(drawing.candlePosition + lineCandlesInput, array.size(candleOpenTimes) - 1))
         array.push(priceLines, line.new(leftTime, ep.linePrice, rightTime, ep.linePrice, xloc = xloc.bar_time, color = lineColorInput, width = lineWidthInput, force_overlay = true))
     if caption != ""
         // Errors show their warning above the circle, because their direction may be invalid.
@@ -516,15 +516,15 @@ if barstate.isfirst
 
 bool supportedChart = chart.is_standard and not timeframe.isticks and not na(time_close)
 if supportedChart
-    int lastIndex = array.size(barOpenTimes) - 1
-    if lastIndex < 0 or array.get(barOpenTimes, lastIndex) != time
-        if array.size(barOpenTimes) >= MAX_BARS
-            array.shift(barOpenTimes)
-            array.shift(barCloseTimes)
-        array.push(barOpenTimes, time)
-        array.push(barCloseTimes, time_close)
+    int lastIndex = array.size(candleOpenTimes) - 1
+    if lastIndex < 0 or array.get(candleOpenTimes, lastIndex) != time
+        if array.size(candleOpenTimes) >= MAX_CANDLES
+            array.shift(candleOpenTimes)
+            array.shift(candleCloseTimes)
+        array.push(candleOpenTimes, time)
+        array.push(candleCloseTimes, time_close)
     else
-        array.set(barCloseTimes, lastIndex, time_close)
+        array.set(candleCloseTimes, lastIndex, time_close)
 
 // varip stops realtime ticks from logging the record again. Changing the picker or
 // any input reloads the script, rebuilds the log history, and resets this flag.
@@ -556,18 +556,18 @@ if barstate.islast
                     if isAllowed(group)
                         array<EntryPoint> candidates = kind == 0 ? group.errors : group.entries
                         for ep in candidates
-                            int barPosition = barPositionAt(ep.timestamp)
-                            int candleTime = barPosition >= 0 ? array.get(barOpenTimes, barPosition) : ep.timestamp
+                            int candlePosition = candlePositionAt(ep.timestamp)
+                            int candleTime = candlePosition >= 0 ? array.get(candleOpenTimes, candlePosition) : ep.timestamp
                             bool inView = candleTime >= chart.left_visible_bar_time and candleTime <= chart.right_visible_bar_time
                             if (pass == 0 and inView) or (pass == 1 and not inView)
                                 // The circle takes one label, and a caption takes another.
                                 int labelCost = entryCaption(ep) == "" ? 1 : 2
-                                if barPosition < 0
+                                if candlePosition < 0
                                     historyOmissions += 1
                                 else if reservedLabels + labelCost > MAX_LABELS
                                     limitOmissions += 1
                                 else
-                                    array.push(pending, EntryDrawing.new(ep, group, barPosition))
+                                    array.push(pending, EntryDrawing.new(ep, group, candlePosition))
                                     reservedLabels += labelCost
         // Draw errors last, so a valid circle at the same point can't cover them.
         for layer = 0 to 1
@@ -587,7 +587,7 @@ if barstate.islast
             generatorMessage := "Use a standard time-based chart."
         else if na(pickedPriceInput) or pickedTimeInput < 0 or pickedTimeInput > MAX_TIMESTAMP
             generatorMessage := "Pick a valid price and time."
-        else if barPositionAt(pickedTimeInput) < 0
+        else if candlePositionAt(pickedTimeInput) < 0
             generatorMessage := "Use Reset points and pick a loaded candle."
         else
             pickerValid := true

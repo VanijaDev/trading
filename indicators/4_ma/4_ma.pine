@@ -63,14 +63,14 @@ color fill24ColorInput = input.color(color.new(color.blue, FILL_TRANSP), FILL_2_
 
 // ————— Calculation ———————————————————————————————————————————————————————————
 
-//@function     Moving average of `source` over `length` bars, of type `maType`.
+//@function     Moving average of `source` over `length` candles, of type `maType`.
 //@param        source  Series to average.
-//@param        length  Number of bars. Must be >= 1.
+//@param        length  Number of candles. Must be >= 1.
 //@param        maType  Average to calculate.
 //@returns      The moving average, or `na` where the type has no value.
 //
 // `maType` comes from an input, so it cannot change while the script runs. That
-// guarantees the same branch executes on every bar, which is what ta.ema() and
+// guarantees the same branch executes on every candle, which is what ta.ema() and
 // its siblings require, since their `length` parameter takes a "simple int".
 getMA(float source, simple int length, MaType maType) =>
     switch maType
