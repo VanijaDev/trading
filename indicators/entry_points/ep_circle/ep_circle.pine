@@ -1,7 +1,7 @@
 //@version=6
-indicator("MA Entry Circles", overlay = true, format = format.price, precision = 0, max_labels_count = 500, max_lines_count = 500)
+indicator("EP Circle", overlay = true, format = format.price, precision = 0, max_labels_count = 500, max_lines_count = 500)
 
-// HOW TO USE: MA Entry Circles
+// HOW TO USE: EP Circle
 // The script draws a circle at each saved price and time, with an optional short label.
 // MA50 and MA200 are tags that sort your entries. The script draws no moving averages.
 //
@@ -618,7 +618,7 @@ if barstate.islast
     if invalid > 1
         diagnosticSummary += "\nHover here for more errors."
     color defaultInk = chart.fg_color
-    setTableRow(0, "MA Entry Circles", ticker.standard(syminfo.tickerid), defaultInk, "Records store no symbol. Use them on the market you recorded them for.")
+    setTableRow(0, "EP Circle", ticker.standard(syminfo.tickerid), defaultInk, "Records store no symbol. Use them on the market you recorded them for.")
     setTableRow(1, "Saved / matching / drawn", str.tostring(saved) + " / " + str.tostring(matching) + " / " + str.tostring(drawn), defaultInk, "Counts valid entries. The Invalid / error circles row counts invalid records.")
     setTableRow(2, "MA50 · 1D / 4h / 1h / 15m", categoryCounts(0), defaultInk)
     setTableRow(3, "MA200 · 1D / 4h / 1h / 15m", categoryCounts(4), defaultInk)

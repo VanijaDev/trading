@@ -22,7 +22,7 @@ Follow the [Pine Script style guide](https://www.tradingview.com/pine-script-doc
 
 ## Project structure
 
-- Put each indicator in its own snake_case folder, with a file of the same name: `indicators/<indicator_name>/<indicator_name>.pine`. Keep its screenshots in that folder.
+- Put each indicator in its own snake_case folder, with a file of the same name: `indicators/<indicator_name>/<indicator_name>.pine`. Keep its screenshots in that folder. Related indicators share a parent folder, as in `indicators/entry_points/ep_circle/ep_circle.pine`.
 - Pine scripts can't import local files, only libraries published on TradingView.
 
 ## Skills
