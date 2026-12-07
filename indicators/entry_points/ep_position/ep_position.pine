@@ -79,6 +79,9 @@ const string PRICE_PATTERN = "^([0-9]+|[0-9][0-9]?[0-9]?(,[0-9]{3})+)(\\.[0-9]+)
 const int MAX_LABELS = 500
 // SL buffer, O, BE, reason, and max TP.
 const int LABELS_PER_POSITION = 5
+// The least distance from BE to max TP, in R, that keeps both labels level with their prices.
+// Raise it if the two labels overlap at your zoom.
+const float MIN_LABEL_GAP_R = 0.5
 const int MAX_CANDLES = 100000
 const int MAX_ISSUES = 5
 // Field names in the order the log writes them.
@@ -148,11 +151,17 @@ formatPrice(float value) =>
 formatUtcTime(int value) =>
     str.format_time(value, "yyyy-MM-dd HH:mm", "UTC")
 
-// @function Measures max TP in R. 1R is the distance from the open to the SL.
+// @function Measures 1R, the distance from the open to the SL.
+// @param ep Trade to measure.
+// @returns The distance in price units.
+oneR(EntryPoint ep) =>
+    math.abs(ep.openPrice - ep.sl)
+
+// @function Measures max TP in R.
 // @param ep Trade with a maxTp above 0.
 // @returns The distance from the open to max TP, rounded to one decimal, such as 4R or 4.3R.
 formatMaxTp(EntryPoint ep) =>
-    str.tostring(math.abs(ep.maxTp - ep.openPrice) / math.abs(ep.openPrice - ep.sl), "0.#") + "R"
+    str.tostring(math.abs(ep.maxTp - ep.openPrice) / oneR(ep), "0.#") + "R"
 
 // @function Reads a price from a record.
 // @param value Field text, with or without thousands commas.
@@ -346,10 +355,11 @@ drawCaption(int leftTime, float price, string caption, color ink, string labelSt
 drawPosition(EntryPoint ep, int leftTime, int rightTime) =>
     bool isLong = ep.sl < ep.openPrice
     string details = ep.listName + " · " + (isLong ? "Long" : "Short") + "\n" + formatUtcTime(ep.ts) + " UTC\n" + ep.priceDetails
-    // Each label sits level with its price. If max TP equals BE, the BE label moves toward
-    // the open, so you can read both.
+    // Each label sits level with its price. If max TP is close to BE, the BE label moves
+    // toward the open, so you can read both.
+    bool isMaxTpNearBe = ep.maxTp > 0 and math.abs(ep.maxTp - ep.be) < MIN_LABEL_GAP_R * oneR(ep)
     string towardOpenStyle = isLong ? label.style_label_upper_right : label.style_label_lower_right
-    string beStyle = ep.maxTp == ep.be ? towardOpenStyle : label.style_label_right
+    string beStyle = isMaxTpNearBe ? towardOpenStyle : label.style_label_right
     drawRange(leftTime, rightTime, ep.openPrice, ep.sl, slColorInput)
     drawRange(leftTime, rightTime, ep.openPrice, ep.be, beColorInput)
     drawLevel(leftTime, rightTime, ep.openPrice)
