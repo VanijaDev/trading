@@ -4,49 +4,74 @@ indicator("EP Position", overlay = true, format = format.price, precision = 0, m
 // HOW TO USE: EP Position
 //
 // SET UP ONCE:
-// In Settings > Log values, turn on Generate a record. Set SL buffer and BE label.
+// 1. In Settings > Log values, turn on Generate a record. Set SL buffer, BE, and MinTp.
+// 2. In Settings > Record checks, set Max SL distance above your widest SL, in % of o.
 //
 // SAVE EACH TRADE AFTER IT HAS ENDED:
 // 1. In the indicator's More menu, choose Reset points. Click the entry price on the entry candle.
-// 2. Open Pine Logs. Copy the line under 👇 with its quotes and comma.
+// 2. Open Pine Logs. If it shows a warning, do what it says. Then copy the line under 👇 with its
+//    quotes and comma.
 // 3. Paste it at the end of one of the six lists below, above the final "".
-// 4. Replace each __ but maxTpR, then save the script. The reason is optional.
-// 5. When the trade draws, copy the number on its max TP label into maxTpR. Save again.
-//    For a losing trade, type 0.
+// 4. Replace each __ but maxTpR_Potential, then save the script.
+// 5. The table shows the number for maxTpR_Potential, such as Fill in maxTpR_Potential: 4.25.
+//    Type it into maxTpR_Potential, then save again.
 //
-// YOU TYPE SIX VALUES. Numbers work with or without commas (56,399 or 56399.5):
-//     sl        SL price. Under o for a Long, above o for a Short.
-//     slUsed    how much of the SL buffer the price used, such as 124. 0 if none.
-//     be        BE price
-//     maxTp     furthest price reached, or 0 for a losing trade
-//     maxTpR    the number on the max TP label, such as 4.5, or 0 for a losing trade
-//     reason    why you entered. Leave __ for no text. Use \n for a new line,
-//               and no semicolons or double quotes.
+// YOU TYPE FIVE VALUES. Numbers work with or without commas (56,399 or 56399.5):
+//     sl                  SL price. Under o for a Long, above o for a Short.
+//                         1R is the distance from o to sl.
+//     slUsed              how much of the SL buffer the price used, such as 124. 0 if none.
+//     maxTpReached        furthest price reached before the BE hit, or 0 for a losing trade
+//     maxTpR_Potential    max TP in R that the trade would potentially reach before the BE hit:
+//                         the number on the maxTpReached label, such as 4.25, or 0 for a
+//                         losing trade
+//     reason              why you entered. Use \n for a new line, and no semicolons or
+//                         double quotes.
 //
-//     Result        maxTp            maxTpR        Drawing
-//     Reached BE    at or past be    from label    SL, BE, and max TP ranges. Filled max TP label.
-//     Losing        0                0             SL and BE ranges. Filled SL buffer label.
+//     Result           maxTpReached     maxTpR_Potential    Filled label
+//     Reached minTp    at or past be    from label          maxTpReached
+//     Closed on BE     at or past be    from label          BE
+//     Losing           0                0                   SL buffer
 //
-// slUsed AND maxTpR:
-// - The table lists a mistake in either, but the trade stays on the chart.
-// - The last record in each list, the trade you're testing, can keep __ in both.
-//   The records above it need both.
+//     Each trade draws the SL and BE ranges and a green line at minTp. A trade that didn't lose
+//     adds the maxTpReached range. The number on the maxTpReached label decides the result:
+//     minTpR_Expected or more means Reached minTp.
 //
-// THE LOG FILLS IN THE OTHER FOUR:
-//     ts          entry time, a UNIX timestamp in milliseconds
-//     o           entry price
-//     slBuffer    text for the SL buffer label. It doesn't move the SL.
-//     beLabel     text for the BE label
+// MISTAKES:
+// The table lists each mistake on its own line, a __ you haven't replaced included. The chart
+// draws the parts of a trade that don't use the wrong value:
+//     Mistake or __ in                             What draws
+//     ts, o, or sl                                 nothing
+//     beR                                          all but the BE and maxTpReached parts
+//     minTpR_Expected                              all but the minTp line
+//     maxTpReached                                 all but the maxTpReached range and label
+//     slBuffer                                     all, with no amount on the SL buffer label
+//     slUsed, maxTpR_Potential, or reason          all
+//     an unknown field                             all
+//     a ts that an earlier item in the list has    nothing for this copy
+// The script fills a label once it knows the result. A field you write twice counts as a mistake
+// in that field. If the second one comes after reason, the script keeps the first value and
+// reports a semicolon inside reason. The table reports two more cases as mistakes in sl: an sl
+// further from o than Max SL distance, and an sl with maxTpReached on its side of o.
+//
+// THE LOG FILLS IN THE OTHER FIVE:
+//     ts                 entry time, a UNIX timestamp in milliseconds
+//     o                  entry price
+//     slBuffer           SL buffer in dollars, a number such as 300. The SL buffer label shows it.
+//                        It doesn't move the SL.
+//     beR                BE in R, from Settings. The script puts be beR × 1R from o: above o
+//                        for a Long, under o for a Short.
+//     minTpR_Expected    the least profit you expect to close at, in R, from Settings. The
+//                        script puts minTp minTpR_Expected × 1R from o, on the same side as be.
 //
 // EXAMPLE: a Long that reached 5R. 1R is the distance from o to sl.
 //
-//     "ts: 1795964400000; o: 56,399; slBuffer: 300; sl: 55,699; slUsed: 120; beLabel: 2R; be: 57,799; maxTp: 59,899; maxTpR: 5; reason: Bounce from MA50",
+//     "ts: 1795964400000; o: 56,399; slBuffer: 300; sl: 55,699; slUsed: 120; beR: 2; minTpR_Expected: 3; maxTpReached: 59,899; maxTpR_Potential: 5; reason: Bounce from MA50",
 //
-// IF A DRAWING IS MISSING:
+// IF A DRAWING IS MISSING OR INCOMPLETE:
 // 1. Read the bottom-right table. If it lists mistakes, fix those records.
 // 2. In Settings > Draw positions, turn on the trade's list.
 // 3. Scroll back until the chart loads the entry candle. In replay mode, play forward to it.
-// 4. Zoom in. TradingView's 500 labels cover 125 trades or more, trades in view first.
+// 4. Zoom in. TradingView's 500 labels and 500 lines cover 125 to 166 trades, trades in view first.
 //
 // KEEP YOUR TRADES:
 // - Save a local backup of this code. Settings don't store the lists.
@@ -78,9 +103,12 @@ var array<string> MA200_1H_ROWS = array.from(
 const string FILTERS_GROUP = "Draw positions"
 const string DRAWING_GROUP = "Drawing"
 const string COLORS_GROUP = "Colors"
+const string CHECKS_GROUP = "Record checks"
 const string LOG_GROUP = "Log values"
 // The log writes BLANK for each value you type by hand.
 const string BLANK = "__"
+// The table and Pine Logs show this on a chart the script can't use. See supportedChart.
+const string UNSUPPORTED_CHART_MESSAGE = "Switch the chart to Candles and a timeframe like 1h."
 // 13 digits cover the years 2001 to 2286 and catch a lost or an extra digit.
 const string TIME_PATTERN = "^[0-9]{13}$"
 // Digits with or without thousands commas, then an optional decimal part.
@@ -88,17 +116,22 @@ const string NUMBER_PATTERN = "^([0-9]+|[0-9][0-9]?[0-9]?(,[0-9]{3})+)(\\.[0-9]+
 // The chart keeps at most this many labels: max_labels_count in indicator(). The drawing
 // loop budgets its labels against it, so change both numbers together.
 const int MAX_LABELS = 500
-// SL buffer, BE, reason, and max TP.
+// SL buffer, BE, reason, and maxTpReached.
 const int LABELS_PER_POSITION = 4
-// The least distance from BE to max TP, in R, that keeps both labels level with their prices.
-// Raise it if the two labels overlap at your zoom.
+// The chart keeps at most this many lines: max_lines_count in indicator(). Change both
+// numbers together.
+const int MAX_LINES = 500
+// Open, BE, and minTp.
+const int LINES_PER_POSITION = 3
+// The least distance from BE to maxTpReached, in R, that keeps both labels level with their prices.
+// Raise it if the two labels overlap at your zoom or label text size.
 const float MIN_LABEL_GAP_R = 0.5
 // Pine arrays hold at most 100,000 items.
 const int MAX_CANDLES = 100000
 // The table lists at most this many mistakes.
 const int MAX_ISSUES = 5
 // Field names in the order the log writes them.
-var array<string> FIELD_NAMES = array.from("ts", "o", "slBuffer", "sl", "slUsed", "beLabel", "be", "maxTp", "maxTpR", "reason")
+var array<string> FIELD_NAMES = array.from("ts", "o", "slBuffer", "sl", "slUsed", "beR", "minTpR_Expected", "maxTpReached", "maxTpR_Potential", "reason")
 
 // SETTINGS
 bool showMa50Input = input.bool(true, "MA50", inline = "strategy", group = FILTERS_GROUP)
@@ -109,43 +142,52 @@ bool show1hInput = input.bool(true, "1h", inline = "timeframe", group = FILTERS_
 
 int widthInput = input.int(10, "Width, candles", minval = 1, group = DRAWING_GROUP, tooltip = "The drawing starts on the entry candle and runs this many candles to the right.")
 int opacityInput = input.int(15, "Background opacity, %", minval = 0, maxval = 100, step = 5, group = DRAWING_GROUP, tooltip = "One value for all three ranges. 0 is clear. 100 is solid and hides the candles and lines under it.")
+int labelTextSizeInput = input.int(12, "Label text size, pt", minval = 1, group = DRAWING_GROUP, tooltip = "Text size of the SL buffer, BE, maxTpReached, and reason labels, in points.")
+int tableTextSizeInput = input.int(12, "Table text size, pt", minval = 1, group = DRAWING_GROUP, tooltip = "Text size of the bottom-right table, mistakes included, in points.")
 
 color slColorInput = input.color(#F23645, "O → SL range and label", group = COLORS_GROUP)
-color beColorInput = input.color(#0066C6, "O → BE range and label", group = COLORS_GROUP)
-color maxTpColorInput = input.color(#089981, "BE → max TP range and label", group = COLORS_GROUP)
+color beColorInput = input.color(#0066C6, "O → BE range, line, and label", group = COLORS_GROUP)
+color maxTpReachedColorInput = input.color(#089981, "BE → maxTpReached range, minTp line, and label", group = COLORS_GROUP)
 
-bool generateEntryInput = input.bool(false, "Generate a record", group = LOG_GROUP, tooltip = "1. Turn this on.\n2. Choose More > Reset points. Click the entry price on the entry candle.\n3. Copy the line from Pine Logs to the end of a list in the code, above the final \"\".\n4. Replace each __ but maxTpR, then save. The reason is optional.\n5. Copy the number on the max TP label into maxTpR, or 0 for a losing trade. Save again.")
+float maxSlDistanceInput = input.float(20.0, "Max SL distance, %", minval = 0.1, step = 1, group = CHECKS_GROUP, tooltip = "The table reports an sl further from o than this, in % of o, as a typo, such as a lost or an extra digit. Set it above your widest SL.")
+
+bool generateEntryInput = input.bool(false, "Generate a record", group = LOG_GROUP, tooltip = "1. Turn this on.\n2. Choose More > Reset points. Click the entry price on the entry candle.\n3. Open Pine Logs. If it shows a warning, do what it says. Then copy the line to the end of a list in the code, above the final \"\".\n4. Replace each __ but maxTpR_Potential, then save.\n5. Type the number the table shows for maxTpR_Potential, then save again.")
 float pickedPriceInput = input.price(0.0, "Price", inline = "point", group = LOG_GROUP, confirm = true)
 int pickedTimeInput = input.time(0, "Time", inline = "point", group = LOG_GROUP, confirm = true, tooltip = "Your click sets Price and Time. To move the point, drag it or choose More > Reset points. Your lists stay the same.")
-string slBufferInput = input.string("300", "SL buffer, $", group = LOG_GROUP, tooltip = "Text for the SL buffer label, without the $ sign. The log writes it into the record. Leave it empty to write __.")
-string beLabelInput = input.string("2R", "BE label", group = LOG_GROUP, tooltip = "Text for the BE label. The log writes it into the record. Leave it empty to write __.")
+float slBufferInput = input.float(300.0, "SL buffer, $", minval = 0, group = LOG_GROUP, tooltip = "SL buffer in dollars. The log writes it into the record as slBuffer, and the SL buffer label shows it.")
+float beInput = input.float(2.0, "BE, R", minval = 0.01, step = 0.5, group = LOG_GROUP, tooltip = "BE distance from the open, in R. The log writes it into the record as beR.")
+float minTpInput = input.float(3.0, "MinTp, R", minval = 0.01, step = 0.5, group = LOG_GROUP, tooltip = "The least profit you expect to close at, in R. Set it to BE or more. The log writes it into the record as minTpR_Expected.")
 
 // TYPES AND STATE
 
-// @type One saved trade. Fields named like record fields hold those fields' values.
+// @type One saved trade, with the values the chart draws. parseRecord() sets a value to na
+//       after a mistake in it, or in a value it needs, and the chart skips the parts that use it.
 // @field listName Name of the trade's list, such as MA50 · 1h.
 // @field ts Entry time, a UNIX timestamp in milliseconds.
 // @field o Entry price.
-// @field slBuffer Text for the SL buffer label.
+// @field slBuffer SL buffer in dollars, as typed, for the SL buffer label. Empty after a mistake.
 // @field sl SL price.
-// @field slUsed How much of the SL buffer the price used. na when blank or not a number.
-// @field beLabel Text for the BE label.
-// @field be BE price.
-// @field maxTp Furthest price reached, or 0 for a losing trade.
-// @field maxTpR maxTp in R, as typed: 0 for a losing trade, na when blank or not a number.
-// @field reason Why you entered, or BLANK.
-// @field priceDetails Tooltip lines with the prices as typed.
+// @field beR BE distance from the open, in R.
+// @field be BE price, computed: beR × 1R from the open. na after a mistake in beR.
+// @field minTpRExpected minTpR_Expected: the least profit you expect to close at, in R.
+// @field minTp minTp price, computed: minTpR_Expected × 1R from the open. na after a mistake in
+//        minTpR_Expected.
+// @field maxTpReached Furthest price reached before the BE hit, or 0 for a losing trade. na after a
+//        mistake in maxTpReached, and when be is na and maxTpReached is above 0: the script checks
+//        maxTpReached against be.
+// @field reason Why you entered. The chart skips the reason label while it's blank.
+// @field priceDetails Tooltip lines with the prices the chart draws.
 type EntryPoint
     string listName
     int ts
     float o
     string slBuffer
     float sl
-    float slUsed
-    string beLabel
+    float beR
     float be
-    float maxTp
-    float maxTpR
+    float minTpRExpected
+    float minTp
+    float maxTpReached
     string reason
     string priceDetails
 
@@ -157,16 +199,9 @@ var array<int> candleCloseTimes = array.new<int>()
 var array<box> ranges = array.new<box>()
 var array<line> levels = array.new<line>()
 var array<label> captions = array.new<label>()
-var table stats = table.new(position.bottom_right, 2, 4, border_width = 1)
+var table stats = table.new(position.bottom_right, 2, 5, border_width = 1)
 
 // FUNCTIONS
-
-// @function Prepares a Settings value for the log line.
-// @param value Text from a Settings input.
-// @returns The trimmed value, or BLANK when it's empty.
-valueOrBlank(string value) =>
-    string trimmed = str.trim(value)
-    trimmed == "" ? BLANK : trimmed
 
 // @function Formats a clicked price for the log line.
 // @param value Price to format.
@@ -175,11 +210,26 @@ formatPrice(float value) =>
     // int() truncates. The format string would round the value.
     str.format("{0,number,integer}", int(value))
 
+// @function Formats a number for the log line, tooltips, and the table, such as a price the
+//           script computes.
+// @param value Number to format.
+// @returns The number with thousands commas and up to two decimals, such as 0, 57,799, or
+//          57,800.25.
+formatNumber(float value) =>
+    // The 0 keeps the digit before the decimal point: 0 and 0.5, not an empty string and .5.
+    str.format("{0,number,#,##0.##}", value)
+
 // @function Formats a UNIX time as a UTC date and time.
 // @param value UNIX time in milliseconds.
 // @returns The time as yyyy-MM-dd HH:mm, in UTC.
 formatUtcTime(int value) =>
     str.format_time(value, "yyyy-MM-dd HH:mm", "UTC")
+
+// @function Formats a value in R.
+// @param value Value in R.
+// @returns The value rounded to two decimals, without trailing zeros, such as 3 or 2.97.
+formatR(float value) =>
+    str.tostring(value, "0.##")
 
 // @function Measures 1R, the distance from the open to the SL.
 // @param ep Trade to measure.
@@ -187,11 +237,37 @@ formatUtcTime(int value) =>
 oneR(EntryPoint ep) =>
     math.abs(ep.o - ep.sl)
 
-// @function Measures max TP in R, as the max TP label shows it and maxTpR copies it.
-// @param ep Trade with a maxTp above 0.
-// @returns The distance from the open to max TP in R, rounded to one decimal, such as 4 or 4.3.
-formatMaxTpR(EntryPoint ep) =>
-    str.tostring(math.abs(ep.maxTp - ep.o) / oneR(ep), "0.#")
+// @function Finds the price a distance in R from the open, on the profit side.
+// @param o Entry price.
+// @param sl SL price. Its side of o sets the direction.
+// @param r Distance from the open, in R.
+// @returns The price: above o for a Long, with sl under o, and under o for a Short.
+priceAtR(float o, float sl, float r) =>
+    // o - sl is 1R, positive for a Long and negative for a Short.
+    o + r * (o - sl)
+
+// @function Measures maxTpReached in R, as the maxTpReached label shows it and maxTpR_Potential
+//           copies it.
+// @param o Entry price.
+// @param sl SL price.
+// @param maxTpReached Furthest price reached before the BE hit, above 0.
+// @returns The distance from the open to maxTpReached in R, rounded to two decimals, such as 4 or
+//          4.27.
+formatMaxTpRPotential(float o, float sl, float maxTpReached) =>
+    formatR(math.abs(maxTpReached - o) / math.abs(o - sl))
+
+// @function Checks whether a trade lost: its maxTpReached is 0.
+// @param ep Trade to check.
+// @returns true for a losing trade. false when maxTpReached is above 0 or na.
+isLosingTrade(EntryPoint ep) =>
+    not na(ep.maxTpReached) and ep.maxTpReached == 0
+
+// @function Checks whether a trade reached minTp. The number on the maxTpReached label decides.
+// @param ep Trade to check.
+// @returns true when the maxTpReached label shows minTpR_Expected or more. false when it shows
+//          less, and when maxTpReached is 0 or na, or minTp is na.
+hasReachedMinTp(EntryPoint ep) =>
+    not na(ep.maxTpReached) and ep.maxTpReached > 0 and not na(ep.minTp) and str.tonumber(formatMaxTpRPotential(ep.o, ep.sl, ep.maxTpReached)) >= ep.minTpRExpected
 
 // @function Reads a number from a record, such as a price.
 // @param value Field text, with or without thousands commas.
@@ -199,27 +275,55 @@ formatMaxTpR(EntryPoint ep) =>
 readNumber(string value) =>
     str.match(value, NUMBER_PATTERN) == "" ? na : str.tonumber(str.replace_all(value, ",", ""))
 
+// @function Finds the first part that starts with a prefix.
+// @param parts Record parts to search.
+// @param prefix Text to look for at the start of a part.
+// @returns The index of that part, or -1 when no part starts with the prefix.
+indexOfPrefix(array<string> parts, string prefix) =>
+    int found = -1
+    for [partIndex, part] in parts
+        if found == -1 and str.startswith(part, prefix)
+            found := partIndex
+    found
+
 // @function Splits a record into its fields.
 // @param row Record text: name: value pairs, separated by semicolons.
-// @returns A tuple: a map of field names to values, and the first problem with the names,
-//          empty when each name is in FIELD_NAMES and appears once.
+// @returns A tuple: a map of field names to values; the problems with the reason; the names that
+//          appear more than once; and, from the parts before the reason, the unknown names, the
+//          parts with no name, and the parts with no colon, each in reading order.
 readFields(string row) =>
     map<string, string> fields = map.new<string, string>()
-    string problem = ""
+    array<string> problems = array.new<string>()
+    array<string> repeatedNames = array.new<string>()
+    array<string> unknownNames = array.new<string>()
+    array<string> namelessParts = array.new<string>()
+    array<string> colonlessParts = array.new<string>()
     for part in str.split(row, ";")
         if str.trim(part) != ""
             // The name ends at the first colon. Any later colons belong to the value.
             array<string> pieces = str.split(part, ":")
             string name = str.trim(array.shift(pieces))
-            // Report problems in reading order, as parseRecord() does.
-            if problem == ""
-                if not array.includes(FIELD_NAMES, name)
-                    // The log writes the reason last, so unknown text after it belongs to it.
-                    problem := map.contains(fields, "reason") ? "Delete the semicolon inside reason." : "Fix or delete this field: " + name + "."
-                else if map.contains(fields, name)
-                    problem := "Keep one " + name + " field."
-            map.put(fields, name, str.trim(array.join(pieces, ":")))
-    [fields, problem]
+            string value = str.trim(array.join(pieces, ":"))
+            bool isFieldName = array.includes(FIELD_NAMES, name)
+            if isFieldName and not map.contains(fields, name)
+                map.put(fields, name, value)
+            else if map.contains(fields, "reason")
+                // The log writes the reason last. After it, any part but a new field belongs to
+                // the reason. One line, however many parts follow.
+                if array.size(problems) == 0
+                    array.push(problems, "Delete the semicolon inside reason.")
+            else if isFieldName
+                if not array.includes(repeatedNames, name)
+                    array.push(repeatedNames, name)
+                map.put(fields, name, value)
+            else if name == ""
+                array.push(namelessParts, str.trim(part))
+            else if not str.contains(part, ":")
+                // Without a colon, the whole part reads as the name.
+                array.push(colonlessParts, name)
+            else
+                array.push(unknownNames, name)
+    [fields, problems, repeatedNames, unknownNames, namelessParts, colonlessParts]
 
 // @function Checks whether a field has no value.
 // @param value Field text.
@@ -235,106 +339,184 @@ fieldOrBlank(map<string, string> fields, string name) =>
     map.contains(fields, name) ? map.get(fields, name) : BLANK
 
 // @function Checks the text of one field.
+// @param fields Record fields, from readFields().
+// @param repeatedNames Names that appear more than once, from readFields().
 // @param name Field name from FIELD_NAMES.
-// @param value Field text.
 // @returns The problem text, empty for a valid field.
-fieldProblem(string name, string value) =>
+fieldProblem(map<string, string> fields, array<string> repeatedNames, string name) =>
+    string value = fieldOrBlank(fields, name)
+    float number = readNumber(value)
     string problem = ""
-    if isBlank(value)
+    if not map.contains(fields, name)
+        problem := "Add the " + name + " field."
+    else if array.includes(repeatedNames, name)
+        problem := "Keep one " + name + " field."
+    else if isBlank(value)
         problem := "Fill in " + name + "."
     else if name == "ts"
         if str.match(value, TIME_PATTERN) == ""
             problem := "Copy ts from Pine Logs. It needs 13 digits."
-    else if name != "slBuffer" and name != "beLabel" and na(readNumber(value))
-        problem := "Write " + name + " as a price, like 56,399 or 56399.5."
+    else if name == "beR" or name == "minTpR_Expected"
+        if na(number) or number == 0
+            problem := "Write " + name + " as a number above 0, like 2 or 2.5."
+    else if name == "slBuffer"
+        if na(number)
+            problem := "Write slBuffer as a number, like 300 or 1,000."
+    else if name == "slUsed"
+        if na(number)
+            problem := "Write slUsed as a number, like 124."
+    else if name == "maxTpR_Potential"
+        if na(number)
+            problem := "Write maxTpR_Potential as a number, like 4.25."
+    else if name == "o" or name == "sl" or name == "maxTpReached"
+        if na(number)
+            problem := "Write " + name + " as a price, like 56,399 or 56399.5."
+        else if number == 0 and name != "maxTpReached"
+            // A losing trade has maxTpReached 0. o and sl need a price above 0.
+            problem := "Set " + name + " above 0."
+    // A reason can hold any text. readFields() reports a semicolon inside it.
     problem
 
-// @function Checks that a trade's prices fit together.
-// @param ep Trade to check.
-// @returns The problem text, empty for a valid trade.
-priceProblem(EntryPoint ep) =>
-    // A price difference times side is positive toward profit, for a Long and for a Short.
-    int side = ep.sl < ep.o ? 1 : -1
-    string problem = ""
-    if ep.o == 0 or ep.sl == 0 or ep.be == 0
-        problem := "Set o, sl, and be above 0."
-    else if ep.sl == ep.o
-        problem := "Set sl above or under o."
-    else if side * (ep.be - ep.o) <= 0
-        problem := "Put sl and be on opposite sides of o."
-    else if ep.maxTp > 0 and side * (ep.maxTp - ep.be) < 0
-        problem := "Set maxTp at or past be. For a losing trade, use maxTp: 0."
-    problem
-
-// @function Checks slUsed and maxTpR. The chart doesn't draw them, so a mistake in either
-//           leaves the trade on the chart.
-// @param ep Trade with valid prices.
-// @param fields Record fields, from readFields().
-// @param isLast true for the last record in its list, the trade you're testing. It can leave
-//        both values blank.
-// @returns The problem text, empty when both values are valid.
-recordOnlyProblem(EntryPoint ep, map<string, string> fields, bool isLast) =>
-    // maxTpR copies the max TP label. A losing trade has no label and takes 0.
-    string labelMaxTpR = ep.maxTp > 0 ? formatMaxTpR(ep) : "0"
-    string problem = ""
-    if isBlank(fieldOrBlank(fields, "slUsed"))
-        if not isLast
-            problem := map.contains(fields, "slUsed") ? "Fill in slUsed." : "Add the slUsed field."
-    else if na(ep.slUsed)
-        problem := "Write slUsed as a number, like 124."
-    if problem == ""
-        if isBlank(fieldOrBlank(fields, "maxTpR"))
-            if not isLast
-                problem := (map.contains(fields, "maxTpR") ? "Fill in maxTpR: " : "Add the maxTpR field: ") + labelMaxTpR + "."
-        else if na(ep.maxTpR) or ep.maxTpR != str.tonumber(labelMaxTpR)
-            problem := "Set maxTpR to " + labelMaxTpR + (ep.maxTp > 0 ? ", the number on the max TP label." : " for a losing trade.")
-    problem
-
-// @function Parses one record.
+// @function Parses one record and checks each field. Reads the Max SL distance input.
 // @param row Record text from a source list.
 // @param listName Name of that list, such as MA50 · 1h.
-// @param isLast true for the last record in its list, the trade you're testing.
-// @returns A tuple: the trade, and the problem text, empty for a valid record. The trade is na
-//          when the chart can't draw it: a required field is missing or has invalid text, or
-//          the prices don't fit together. A problem with slUsed or maxTpR keeps the trade.
-parseRecord(string row, string listName, bool isLast) =>
-    [fields, namesProblem] = readFields(row)
-    string problem = namesProblem
+// @returns A tuple: the trade; its problems, one per mistake; and its ts, na after a mistake in
+//          ts. The trade is na when a mistake in ts, o, or sl leaves nothing to place. After
+//          other mistakes, the trade keeps the values the chart can draw and sets the rest to na.
+parseRecord(string row, string listName) =>
+    [fields, problems, repeatedNames, unknownNames, namelessParts, colonlessParts] = readFields(row)
+    // The problem with each field, empty while the field is valid.
+    map<string, string> fieldProblems = map.new<string, string>()
     for name in FIELD_NAMES
-        // The reason is optional, and so is its field. recordOnlyProblem() checks slUsed and maxTpR.
-        if problem == "" and name != "reason" and name != "slUsed" and name != "maxTpR"
-            problem := map.contains(fields, name) ? fieldProblem(name, map.get(fields, name)) : "Add the " + name + " field."
+        map.put(fieldProblems, name, fieldProblem(fields, repeatedNames, name))
+    // Each value is na after a mistake in its field, or in a value it needs.
+    float o = map.get(fieldProblems, "o") == "" ? readNumber(fieldOrBlank(fields, "o")) : na
+    float sl = map.get(fieldProblems, "sl") == "" ? readNumber(fieldOrBlank(fields, "sl")) : na
+    float maxTpReached = map.get(fieldProblems, "maxTpReached") == "" ? readNumber(fieldOrBlank(fields, "maxTpReached")) : na
+    // A price difference times side is positive toward profit, for a Long and for a Short.
+    int side = sl < o ? 1 : -1
+    if not na(o) and not na(sl)
+        float slDistancePercent = math.abs(o - sl) / o * 100
+        if sl == o
+            map.put(fieldProblems, "sl", "Set sl above or under o.")
+        else if slDistancePercent > maxSlDistanceInput
+            // A lost or an extra digit puts sl far from o.
+            map.put(fieldProblems, "sl", "Check sl. It sits " + str.tostring(slDistancePercent, "0.#") + "% from o, past Max SL distance in Settings.")
+        else if not na(maxTpReached) and maxTpReached > 0 and side * (maxTpReached - o) < 0
+            // A typo in sl can flip the direction and put maxTpReached on sl's side of o. So can
+            // a typo in maxTpReached, or a losing trade's exit price typed into maxTpReached.
+            map.put(fieldProblems, "sl", (side == 1 ? "sl under o makes this a Long. Fix sl, or set maxTpReached above o" : "sl above o makes this a Short. Fix sl, or set maxTpReached under o") + ", or to 0 for a losing trade.")
+        if map.get(fieldProblems, "sl") != ""
+            sl := na
+    // o and sl set the direction and 1R.
+    bool hasDirection = not na(o) and not na(sl)
+    float beR = map.get(fieldProblems, "beR") == "" ? readNumber(fieldOrBlank(fields, "beR")) : na
+    float be = hasDirection and not na(beR) ? priceAtR(o, sl, beR) : na
+    if not na(be) and be <= 0
+        map.put(fieldProblems, "beR", "Move sl closer to o. be falls to 0 or under.")
+        be := na
+    float minTpRExpected = map.get(fieldProblems, "minTpR_Expected") == "" ? readNumber(fieldOrBlank(fields, "minTpR_Expected")) : na
+    if not na(minTpRExpected) and not na(beR) and minTpRExpected < beR
+        map.put(fieldProblems, "minTpR_Expected", "Set minTpR_Expected to beR or more.")
+        minTpRExpected := na
+    float minTp = hasDirection and not na(minTpRExpected) ? priceAtR(o, sl, minTpRExpected) : na
+    if not na(minTp) and minTp <= 0
+        map.put(fieldProblems, "minTpR_Expected", "Move sl closer to o. minTp falls to 0 or under.")
+        minTp := na
+    if not na(maxTpReached) and maxTpReached > 0
+        if na(be)
+            // The script checks maxTpReached against be. Without be, maxTpReached stays off
+            // the chart.
+            maxTpReached := na
+        else if side * (maxTpReached - readNumber(formatNumber(be))) < 0
+            // be in cents, as the message shows it, so typing that number passes. The exact be
+            // can have more decimals, such as 57,867.152.
+            map.put(fieldProblems, "maxTpReached", "Set maxTpReached at or past be, " + formatNumber(be) + ". For a losing trade, use maxTpReached: 0.")
+            maxTpReached := na
+    // maxTpR_Potential copies the number on the maxTpReached label, or 0 for a losing trade. The
+    // number stays unknown while a mistake hides maxTpReached.
+    string expectedMaxTpRPotential = na(maxTpReached) ? "" : maxTpReached == 0 ? "0" : formatMaxTpRPotential(o, sl, maxTpReached)
+    float typedMaxTpRPotential = readNumber(fieldOrBlank(fields, "maxTpR_Potential"))
+    if expectedMaxTpRPotential != "" and not array.includes(repeatedNames, "maxTpR_Potential")
+        if isBlank(fieldOrBlank(fields, "maxTpR_Potential"))
+            map.put(fieldProblems, "maxTpR_Potential", (map.contains(fields, "maxTpR_Potential") ? "Fill in maxTpR_Potential: " : "Add the maxTpR_Potential field: ") + expectedMaxTpRPotential + ".")
+        else if na(typedMaxTpRPotential) or typedMaxTpRPotential != str.tonumber(expectedMaxTpRPotential)
+            map.put(fieldProblems, "maxTpR_Potential", "Set maxTpR_Potential to " + expectedMaxTpRPotential + (maxTpReached == 0 ? " for a losing trade." : ", the number on the maxTpReached label."))
+    // A lost semicolon, colon, or name, or a misspelled name, leaves a field missing. Each missing
+    // field that a part or another field's value explains gets one line in place of two.
+    array<string> unexplainedNames = array.new<string>()
+    // Fields whose value holds a lost semicolon. Adding the semicolon fixes their own problem.
+    array<string> hiddenNames = array.new<string>()
+    for name in FIELD_NAMES
+        if not map.contains(fields, name)
+            string hint = ""
+            // A lost semicolon leaves " name:" inside the value before it.
+            for otherName in FIELD_NAMES
+                if hint == "" and str.contains(fieldOrBlank(fields, otherName), " " + name + ":")
+                    hint := "Put a semicolon before " + name + "."
+                    array.push(hiddenNames, otherName)
+            // A lost colon leaves "name value".
+            int colonlessIndex = indexOfPrefix(colonlessParts, name + " ")
+            if hint == "" and colonlessIndex >= 0
+                hint := "Put a colon after " + name + "."
+                array.remove(colonlessParts, colonlessIndex)
+            if hint == ""
+                array.push(unexplainedNames, name)
+            else
+                map.put(fieldProblems, name, hint)
+    // A lost name leaves ": value", and a misspelled name leaves an unknown name. Either one
+    // explains a single missing field.
+    if array.size(unexplainedNames) == 1
+        string missingName = array.get(unexplainedNames, 0)
+        if array.size(namelessParts) == 1 and array.size(unknownNames) == 0 and array.get(namelessParts, 0) != ":"
+            map.put(fieldProblems, missingName, "Write " + missingName + " in front of " + array.get(namelessParts, 0) + ".")
+            array.clear(namelessParts)
+        else if array.size(unknownNames) == 1
+            map.put(fieldProblems, missingName, "Rename " + array.get(unknownNames, 0) + " to " + missingName + ".")
+            array.clear(unknownNames)
+    // Parts that no missing field explains.
+    if array.size(namelessParts) > 0
+        array.push(problems, "Delete the part with no field name.")
+    for part in colonlessParts
+        string problem = "Put a colon after the field name: " + part + "."
+        if not array.includes(problems, problem)
+            array.push(problems, problem)
+    for name in unknownNames
+        string problem = "Fix or delete this field: " + name + "."
+        if not array.includes(problems, problem)
+            array.push(problems, problem)
+    // Problems in the order the log writes the fields.
+    for name in FIELD_NAMES
+        string problem = map.get(fieldProblems, name)
+        if problem != "" and not array.includes(hiddenNames, name)
+            array.push(problems, problem)
+    bool isTsValid = map.get(fieldProblems, "ts") == ""
+    int ts = isTsValid ? int(str.tonumber(fieldOrBlank(fields, "ts"))) : na
     EntryPoint ep = na
-    if problem == ""
-        string oText = map.get(fields, "o")
-        string slText = map.get(fields, "sl")
-        string beText = map.get(fields, "be")
-        string maxTpText = map.get(fields, "maxTp")
-        float maxTp = readNumber(maxTpText)
-        string priceDetails = "O: $" + oText + "\nSL: $" + slText + "\nBE: $" + beText + (maxTp > 0 ? "\nmax TP: $" + maxTpText : "")
+    // ts places the trade.
+    if isTsValid and hasDirection
+        string maxTpReachedDetails = not na(maxTpReached) and maxTpReached > 0 ? "\nmaxTpReached: $" + fieldOrBlank(fields, "maxTpReached") : ""
+        string priceDetails = "O: $" + fieldOrBlank(fields, "o") + "\nSL: $" + fieldOrBlank(fields, "sl") + (na(be) ? "" : "\nBE: $" + formatNumber(be)) + (na(minTp) ? "" : "\nminTp: $" + formatNumber(minTp)) + maxTpReachedDetails
         ep := EntryPoint.new(
             listName = listName,
-            ts = int(str.tonumber(map.get(fields, "ts"))),
-            o = readNumber(oText),
-            slBuffer = map.get(fields, "slBuffer"),
-            sl = readNumber(slText),
-            slUsed = readNumber(fieldOrBlank(fields, "slUsed")),
-            beLabel = map.get(fields, "beLabel"),
-            be = readNumber(beText),
-            maxTp = maxTp,
-            maxTpR = readNumber(fieldOrBlank(fields, "maxTpR")),
+            ts = ts,
+            o = o,
+            slBuffer = map.get(fieldProblems, "slBuffer") == "" ? fieldOrBlank(fields, "slBuffer") : "",
+            sl = sl,
+            beR = beR,
+            be = be,
+            minTpRExpected = minTpRExpected,
+            minTp = minTp,
+            maxTpReached = maxTpReached,
             reason = fieldOrBlank(fields, "reason"),
             priceDetails = priceDetails
         )
-        problem := priceProblem(ep)
-        if problem == ""
-            problem := recordOnlyProblem(ep, fields, isLast)
-        else
-            ep := na
-    [ep, problem]
+    [ep, problems, ts]
 
-// @function Parses one source list. Adds its problems to `issues`, and the trades the chart
-//           can draw to `trades` when the list is on.
+// @function Parses one source list. Adds its problems to `issues`, one per mistake, and the
+//           trades the chart can draw to `trades` when the list is on. A record with the ts of
+//           an earlier item in the list counts as a copy: it gets a problem and stays off the
+//           chart.
 // @param rows Source list of records.
 // @param strategy Strategy tag: MA50 or MA200.
 // @param sourceTimeframe Timeframe tag: 1D, 4h, or 1h.
@@ -343,17 +525,19 @@ parseRecord(string row, string listName, bool isLast) =>
 addTrades(array<string> rows, string strategy, string sourceTimeframe, bool isOn) =>
     string listName = strategy + " · " + sourceTimeframe
     string issuePrefix = strategy + " / " + sourceTimeframe + " / item "
-    // The last record is the trade you're testing: new records go above the final "".
-    int lastIndex = -1
+    // The item number of each ts in this list, to catch a record you pasted twice.
+    map<int, int> itemByTs = map.new<int, int>()
     for [rowIndex, row] in rows
         if str.trim(row) != ""
-            lastIndex := rowIndex
-    for [rowIndex, row] in rows
-        if str.trim(row) != ""
-            [ep, problem] = parseRecord(row, listName, rowIndex == lastIndex)
-            if problem != ""
+            [ep, problems, ts] = parseRecord(row, listName)
+            bool isCopy = not na(ts) and map.contains(itemByTs, ts)
+            if isCopy
+                array.unshift(problems, "Same ts as item " + str.tostring(map.get(itemByTs, ts)) + ". Delete this copy, or fix its ts.")
+            else if not na(ts)
+                map.put(itemByTs, ts, rowIndex + 1)
+            for problem in problems
                 array.push(issues, issuePrefix + str.tostring(rowIndex + 1) + ": " + problem)
-            if isOn and not na(ep)
+            if isOn and not na(ep) and not isCopy
                 array.push(trades, ep)
 
 // @function Finds the loaded candle that contains a timestamp. A timestamp in an
@@ -403,11 +587,13 @@ drawRange(int leftTime, int rightTime, float price1, float price2, color rangeCo
 // @param leftTime Left end, UNIX time in milliseconds.
 // @param rightTime Right end, UNIX time in milliseconds.
 // @param price Price of the line.
+// @param lineColor Line color.
 // @returns (void)
-drawLevel(int leftTime, int rightTime, float price) =>
-    array.push(levels, line.new(leftTime, price, rightTime, price, xloc = xloc.bar_time, color = chart.fg_color, width = 1))
+drawLevel(int leftTime, int rightTime, float price, color lineColor) =>
+    array.push(levels, line.new(leftTime, price, rightTime, price, xloc = xloc.bar_time, color = lineColor, width = 1))
 
-// @function Draws text beside a point and adds it to `captions`.
+// @function Draws text beside a point and adds it to `captions`. The Label text size input sets
+//           its text size.
 // @param leftTime Left edge of the position, UNIX time in milliseconds.
 // @param price Price the text belongs to.
 // @param caption Text to show.
@@ -422,10 +608,10 @@ drawLevel(int leftTime, int rightTime, float price) =>
 drawCaption(int leftTime, float price, string caption, color ink, string labelStyle, string details, bool isFilled) =>
     color background = isFilled ? ink : color.new(ink, 100)
     color textColor = isFilled ? color.white : ink
-    array.push(captions, label.new(leftTime, price, caption, xloc = xloc.bar_time, color = background, style = labelStyle, textcolor = textColor, size = size.normal, textalign = text.align_left, tooltip = details))
+    array.push(captions, label.new(leftTime, price, caption, xloc = xloc.bar_time, color = background, style = labelStyle, textcolor = textColor, size = labelTextSizeInput, textalign = text.align_left, tooltip = details))
 
-// @function Draws one trade: its ranges, open and BE lines, and labels. Reads the Drawing
-//           and Colors inputs.
+// @function Draws one trade: its ranges, its open, BE, and minTp lines, and its labels. Skips
+//           the parts whose values are na. Reads the Drawing and Colors inputs.
 // @param ep Trade to draw.
 // @param leftTime Left edge, UNIX time in milliseconds.
 // @param rightTime Right edge, UNIX time in milliseconds.
@@ -433,41 +619,71 @@ drawCaption(int leftTime, float price, string caption, color ink, string labelSt
 drawPosition(EntryPoint ep, int leftTime, int rightTime) =>
     bool isLong = ep.sl < ep.o
     string details = ep.listName + " · " + (isLong ? "Long" : "Short") + "\n" + formatUtcTime(ep.ts) + " UTC\n" + ep.priceDetails
-    // A trade that reached BE has a max TP label. One label is filled: max TP when there is one,
-    // SL buffer otherwise.
-    bool hasMaxTp = ep.maxTp > 0
-    // Each label sits level with its price. If max TP is close to BE, the BE label moves
-    // toward the open, so you can read both.
-    bool isMaxTpNearBe = hasMaxTp and math.abs(ep.maxTp - ep.be) < MIN_LABEL_GAP_R * oneR(ep)
-    string towardOpenStyle = isLong ? label.style_label_upper_right : label.style_label_lower_right
-    string beStyle = isMaxTpNearBe ? towardOpenStyle : label.style_label_right
+    // na marks a value the chart can't draw. The parts that use it stay off the chart.
+    bool hasBe = not na(ep.be)
+    bool hasMinTp = not na(ep.minTp)
+    // A trade that reached BE has a maxTpReached label. parseRecord() sets maxTpReached to na
+    // when it's above 0 and be is na.
+    bool hasMaxTpReached = not na(ep.maxTpReached) and ep.maxTpReached > 0
+    bool isLosing = isLosingTrade(ep)
+    // Without minTp, the result stays unknown, and neither the BE nor the maxTpReached label fills.
+    bool isMinTpReached = hasReachedMinTp(ep)
+    bool isClosedOnBe = hasMaxTpReached and hasMinTp and not isMinTpReached
+    // A known result fills one label: SL buffer for a losing trade, BE for a trade closed on BE,
+    // and maxTpReached for a trade that reached minTp.
     drawRange(leftTime, rightTime, ep.o, ep.sl, slColorInput)
-    drawRange(leftTime, rightTime, ep.o, ep.be, beColorInput)
-    drawLevel(leftTime, rightTime, ep.o)
-    drawLevel(leftTime, rightTime, ep.be)
-    drawCaption(leftTime, ep.sl, "SL buffer: $" + ep.slBuffer, slColorInput, label.style_label_right, details, not hasMaxTp)
-    drawCaption(leftTime, ep.be, "BE: " + ep.beLabel, beColorInput, beStyle, details, false)
+    drawLevel(leftTime, rightTime, ep.o, chart.fg_color)
+    drawCaption(leftTime, ep.sl, ep.slBuffer == "" ? "SL buffer" : "SL buffer: $" + ep.slBuffer, slColorInput, label.style_label_right, details, isLosing)
+    if hasBe
+        // Each label sits level with its price. If maxTpReached is close to BE, the BE label moves
+        // toward the open, so you can read both.
+        bool isMaxTpReachedNearBe = hasMaxTpReached and math.abs(ep.maxTpReached - ep.be) < MIN_LABEL_GAP_R * oneR(ep)
+        string towardOpenStyle = isLong ? label.style_label_upper_right : label.style_label_lower_right
+        drawRange(leftTime, rightTime, ep.o, ep.be, beColorInput)
+        drawLevel(leftTime, rightTime, ep.be, beColorInput)
+        drawCaption(leftTime, ep.be, "BE: " + formatR(ep.beR) + "R", beColorInput, isMaxTpReachedNearBe ? towardOpenStyle : label.style_label_right, details, isClosedOnBe)
+    if hasMinTp
+        // Drawn whether or not the trade reached it.
+        drawLevel(leftTime, rightTime, ep.minTp, maxTpReachedColorInput)
     if not isBlank(ep.reason)
         // Past the SL edge: under a Long, above a Short.
         drawCaption(leftTime, ep.sl, ep.reason, chart.fg_color, isLong ? label.style_label_upper_left : label.style_label_lower_left, details, false)
-    if hasMaxTp
-        drawRange(leftTime, rightTime, ep.be, ep.maxTp, maxTpColorInput)
-        drawCaption(leftTime, ep.maxTp, "max TP: " + formatMaxTpR(ep) + "R", maxTpColorInput, label.style_label_right, details, true)
+    if hasMaxTpReached
+        drawRange(leftTime, rightTime, ep.be, ep.maxTpReached, maxTpReachedColorInput)
+        drawCaption(leftTime, ep.maxTpReached, "maxTpReached: " + formatMaxTpRPotential(ep.o, ep.sl, ep.maxTpReached) + "R", maxTpReachedColorInput, label.style_label_right, details, isMinTpReached)
 
-// @function Writes one cell of the `stats` table.
+// @function Checks that the chart can take one more trade's labels and lines. Counts the
+//           drawings in `captions` and `levels`.
+// @returns true when one more trade fits under MAX_LABELS and MAX_LINES.
+hasRoomForPosition() =>
+    // A trade draws no more boxes than labels, so this check keeps boxes under max_boxes_count.
+    array.size(captions) + LABELS_PER_POSITION <= MAX_LABELS and array.size(levels) + LINES_PER_POSITION <= MAX_LINES
+
+// @function Writes one cell of the `stats` table. The Table text size input sets its text size.
 // @param column Table column index.
 // @param row Table row index.
 // @param value Cell text.
-// @param ink Text color.
+// @param isError true writes white text on red, for mistakes. false writes the chart's text
+//        color on its background.
 // @returns (void)
-setTableCell(int column, int row, string value, color ink) =>
-    table.cell(stats, column, row, value, text_color = ink, text_halign = text.align_left, text_size = size.small, bgcolor = color.new(chart.bg_color, 10))
+setTableCell(int column, int row, string value, bool isError) =>
+    color textColor = isError ? color.white : chart.fg_color
+    color background = isError ? color.red : color.new(chart.bg_color, 10)
+    table.cell(stats, column, row, value, text_color = textColor, text_halign = text.align_left, text_size = tableTextSizeInput, bgcolor = background)
 
 // MAIN
 
 // Standard charts have real prices and fixed candle times. Heikin Ashi, Renko, Kagi, Line Break,
 // Point & Figure, Range, and tick charts lack one or both.
 bool supportedChart = chart.is_standard and not timeframe.isticks
+
+if supportedChart
+    if array.size(candleOpenTimes) >= MAX_CANDLES
+        array.shift(candleOpenTimes)
+        array.shift(candleCloseTimes)
+    // One item per candle: TradingView undoes a live tick's push before the next tick.
+    array.push(candleOpenTimes, time)
+    array.push(candleCloseTimes, time_close)
 
 // Read the lists and fill the table once. A list that is off still reports its mistakes.
 if barstate.isfirst
@@ -478,9 +694,12 @@ if barstate.isfirst
     addTrades(MA200_4H_ROWS, "MA200", "4h", showMa200Input and show4hInput)
     addTrades(MA200_1H_ROWS, "MA200", "1h", showMa200Input and show1hInput)
 
+    // The table shows the counts after you fix each mistake, so each trade has a maxTpReached.
     int losing = 0
+    int reachedMinTp = 0
     for ep in trades
-        losing += ep.maxTp == 0 ? 1 : 0
+        losing += isLosingTrade(ep) ? 1 : 0
+        reachedMinTp += hasReachedMinTp(ep) ? 1 : 0
     string message = ""
     int issueCount = array.size(issues)
     if issueCount > 0
@@ -488,26 +707,21 @@ if barstate.isfirst
         if issueCount > MAX_ISSUES
             message += "\nand " + str.tostring(issueCount - MAX_ISSUES) + " more"
     else if not supportedChart
-        message := "Switch the chart to Candles and a timeframe like 1h."
+        message := UNSUPPORTED_CHART_MESSAGE
     // An empty row, 5% of the chart's height, lifts the text above TradingView's event icons.
-    table.cell(stats, 0, 3, "", height = 5)
+    table.cell(stats, 0, 4, "", height = 5)
     if message != ""
-        setTableCell(0, 0, message, color.red)
+        setTableCell(0, 0, message, true)
     else
-        setTableCell(0, 0, "Trades", chart.fg_color)
-        setTableCell(1, 0, str.tostring(array.size(trades)), chart.fg_color)
-        setTableCell(0, 1, "Losing", chart.fg_color)
-        setTableCell(1, 1, str.tostring(losing), chart.fg_color)
-        setTableCell(0, 2, "Reached BE", chart.fg_color)
-        setTableCell(1, 2, str.tostring(array.size(trades) - losing), chart.fg_color)
-
-if supportedChart
-    if array.size(candleOpenTimes) >= MAX_CANDLES
-        array.shift(candleOpenTimes)
-        array.shift(candleCloseTimes)
-    // One item per candle: TradingView undoes a live tick's push before the next tick.
-    array.push(candleOpenTimes, time)
-    array.push(candleCloseTimes, time_close)
+        setTableCell(0, 0, "Trades", false)
+        setTableCell(1, 0, str.tostring(array.size(trades)), false)
+        setTableCell(0, 1, "Losing", false)
+        setTableCell(1, 1, str.tostring(losing), false)
+        // Reached BE counts each trade that didn't lose, those that reached minTp included.
+        setTableCell(0, 2, "Reached BE", false)
+        setTableCell(1, 2, str.tostring(array.size(trades) - losing), false)
+        setTableCell(0, 3, "Reached minTp", false)
+        setTableCell(1, 3, str.tostring(reachedMinTp), false)
 
 // varip stops live ticks from logging the record again. Each reload, such as a changed
 // setting or a scroll, clears the log and resets this flag.
@@ -515,11 +729,11 @@ varip bool generatedThisRun = false
 
 if barstate.islast
     clearDrawings()
-    // Pass 0 draws the trades in view, and pass 1 draws the rest while labels remain.
+    // Pass 0 draws the trades in view, and pass 1 draws the rest while labels and lines remain.
     for pass = 0 to 1
         for ep in trades
             int candleIndex = candleIndexAt(ep.ts)
-            if candleIndex >= 0 and array.size(captions) + LABELS_PER_POSITION <= MAX_LABELS
+            if candleIndex >= 0 and hasRoomForPosition()
                 int leftTime = candleTimeAt(candleIndex)
                 int rightTime = candleTimeAt(candleIndex + widthInput)
                 bool inView = leftTime <= chart.right_visible_bar_time and rightTime >= chart.left_visible_bar_time
@@ -527,10 +741,15 @@ if barstate.islast
                     drawPosition(ep, leftTime, rightTime)
 
     if generateEntryInput and not generatedThisRun
-        if candleIndexAt(pickedTimeInput) >= 0
-            string record = "ts: " + str.tostring(pickedTimeInput) + "; o: " + formatPrice(pickedPriceInput) + "; slBuffer: " + valueOrBlank(slBufferInput) + "; sl: " + BLANK + "; slUsed: " + BLANK + "; beLabel: " + valueOrBlank(beLabelInput) + "; be: " + BLANK + "; maxTp: " + BLANK + "; maxTpR: " + BLANK + "; reason: " + BLANK
+        // A warning takes the record's place, so you fix the cause before you paste anything.
+        if not supportedChart
+            log.warning(UNSUPPORTED_CHART_MESSAGE)
+        else if minTpInput < beInput
+            log.warning("In Settings > Log values, set MinTp to BE or more. A record with MinTp under BE fails its check.")
+        else if candleIndexAt(pickedTimeInput) < 0
+            log.warning("No loaded candle at the picked time. Choose More > Reset points and click a candle.")
+        else
+            string record = "ts: " + str.tostring(pickedTimeInput) + "; o: " + formatPrice(pickedPriceInput) + "; slBuffer: " + formatNumber(slBufferInput) + "; sl: " + BLANK + "; slUsed: " + BLANK + "; beR: " + formatR(beInput) + "; minTpR_Expected: " + formatR(minTpInput) + "; maxTpReached: " + BLANK + "; maxTpR_Potential: " + BLANK + "; reason: " + BLANK
             // The quotes and the comma make the line ready to paste into a list.
             log.info("\n👇\n\"" + record + "\",")
-        else
-            log.warning("No loaded candle at the picked time. Choose More > Reset points and click a candle.")
         generatedThisRun := true
