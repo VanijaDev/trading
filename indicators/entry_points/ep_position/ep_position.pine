@@ -34,7 +34,7 @@ indicator("EP Position", overlay = true, format = format.price, precision = 0, m
 //
 // THE LOG FILLS IN THE OTHER FOUR:
 //     ts          entry time, a UNIX timestamp in milliseconds
-//     o           entry price. The O label shows this text.
+//     o           entry price
 //     slBuffer    text for the SL buffer label. It doesn't move the SL.
 //     beLabel     text for the BE label
 //
@@ -46,7 +46,7 @@ indicator("EP Position", overlay = true, format = format.price, precision = 0, m
 // 1. Read the bottom-right table. If it lists mistakes, fix those records.
 // 2. In Settings > Draw positions, turn on the trade's list.
 // 3. Scroll back until the chart loads the entry candle. In replay mode, play forward to it.
-// 4. Zoom in. TradingView's 500 labels cover 100 trades or more, trades in view first.
+// 4. Zoom in. TradingView's 500 labels cover 125 trades or more, trades in view first.
 //
 // KEEP YOUR TRADES:
 // - Save a local backup of this code. Settings don't store the lists.
@@ -88,8 +88,8 @@ const string NUMBER_PATTERN = "^([0-9]+|[0-9][0-9]?[0-9]?(,[0-9]{3})+)(\\.[0-9]+
 // The chart keeps at most this many labels: max_labels_count in indicator(). The drawing
 // loop budgets its labels against it, so change both numbers together.
 const int MAX_LABELS = 500
-// SL buffer, O, BE, reason, and max TP.
-const int LABELS_PER_POSITION = 5
+// SL buffer, BE, reason, and max TP.
+const int LABELS_PER_POSITION = 4
 // The least distance from BE to max TP, in R, that keeps both labels level with their prices.
 // Raise it if the two labels overlap at your zoom.
 const float MIN_LABEL_GAP_R = 0.5
@@ -126,7 +126,6 @@ string beLabelInput = input.string("2R", "BE label", group = LOG_GROUP, tooltip 
 // @field listName Name of the trade's list, such as MA50 · 1h.
 // @field ts Entry time, a UNIX timestamp in milliseconds.
 // @field o Entry price.
-// @field oText Entry price as typed, for the O label.
 // @field slBuffer Text for the SL buffer label.
 // @field sl SL price.
 // @field slUsed How much of the SL buffer the price used. na when blank or not a number.
@@ -140,7 +139,6 @@ type EntryPoint
     string listName
     int ts
     float o
-    string oText
     string slBuffer
     float sl
     float slUsed
@@ -318,7 +316,6 @@ parseRecord(string row, string listName, bool isLast) =>
             listName = listName,
             ts = int(str.tonumber(map.get(fields, "ts"))),
             o = readNumber(oText),
-            oText = oText,
             slBuffer = map.get(fields, "slBuffer"),
             sl = readNumber(slText),
             slUsed = readNumber(fieldOrBlank(fields, "slUsed")),
@@ -449,7 +446,6 @@ drawPosition(EntryPoint ep, int leftTime, int rightTime) =>
     drawLevel(leftTime, rightTime, ep.o)
     drawLevel(leftTime, rightTime, ep.be)
     drawCaption(leftTime, ep.sl, "SL buffer: $" + ep.slBuffer, slColorInput, label.style_label_right, details, not hasMaxTp)
-    drawCaption(leftTime, ep.o, "O: $" + ep.oText, chart.fg_color, label.style_label_right, details, false)
     drawCaption(leftTime, ep.be, "BE: " + ep.beLabel, beColorInput, beStyle, details, false)
     if not isBlank(ep.reason)
         // Past the SL edge: under a Long, above a Short.
