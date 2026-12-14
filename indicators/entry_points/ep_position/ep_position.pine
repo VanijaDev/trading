@@ -81,7 +81,19 @@ indicator("EP Position", overlay = true, format = format.price, precision = 0, m
 // TRADE LISTS: MA50 and MA200 trades, by timeframe.
 
 var array<string> MA50_1D_ROWS = array.from(
-    ""
+    "ts: 1796806800000; o: 48,154; slBuffer: 300; sl: 47,363; slUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 51,081; maxTpR_Potential: 3.7; reason: Test 1: Long reached minTp",
+    "ts: 1796432400000; o: 43,295; slBuffer: 300; sl: 42,508; slUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 45,340; maxTpR_Potential: 2.6; reason: Test 2: Long closed on BE",
+    "ts: 1796666400000; o: 47,446; slBuffer: 300; sl: 46,653; slUsed: 300; beR: 2; minTpR_Expected: 3; maxTpReached: 0; maxTpR_Potential: 0; reason: Test 3: Long losing",
+    "ts: 1796032800000; o: 59,614; slBuffer: 300; sl: 60,431; slUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 57,777; maxTpR_Potential: 2.25; reason: Test 4: Short closed on BE",
+    "ts: 1796338800000; o: 52,753; slBuffer: 300; sl: 53,539; slUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 50,001; maxTpR_Potential: 3.5; reason: Test 5: Short reached minTp",
+    "ts: 1796551200000; o: 44,909; slBuffer: 300; sl: 44,122; slUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 47,268; maxTpR_Potential: 3; reason: Test 6: Long, label rounds to 3R",
+    "ts: 1795406400000; o: 61,140; slBuffer: 300; sl: 59,987; slUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 65534; maxTpR_Potential: 3.81; reason: Some reason",
+    "ts: 1794963600000; o: 64,703; slBuffer: 300; sl: 65,500; slUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 62,000; maxTpR_Potential: 3.39; reason: Some another reason",
+    "ts: 1796947200000; o: 47,000; slBuffer: 300; sl: 46,500; slUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 48,000; maxTpR_Potential: 2; reason: Test 9: maxTpReached at be",
+    "ts: 1796727600000; o: 47,800; slBuffer: 300; sl: 47,700; slUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 48,056; maxTpR_Potential: 2.56; reason: Test 10: 1R of 100, maxTpReached 0.56R past be",
+    "ts: 1795770000000; o: 48,154; slBuffer: 300; sl 47,363; slUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 51,081; maxTpR_Potential: 3.7; reason: Test 11: lost colon after sl",
+    "ts: 1795784400000; o: 48,154; slBuffer: 300; : 47,363; slUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 51,081; maxTpR_Potential: 3.7; reason: Test 12: lost name sl",
+    "ts: 1795755600000; o: 48,154; slBuffer: 300; sl: 47,363 slUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 51,081; maxTpR_Potential: 3.7; reason: Test 13: lost semicolon before slUsed",
 )
 var array<string> MA50_4H_ROWS = array.from(
     ""
