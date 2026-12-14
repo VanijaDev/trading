@@ -19,7 +19,7 @@ indicator("EP Position", overlay = true, format = format.price, precision = 0, m
 // YOU TYPE FIVE VALUES. Numbers work with or without commas (56,399 or 56399.5):
 //     sl                  SL price. Under o for a Long, above o for a Short.
 //                         1R is the distance from o to sl.
-//     slUsed              how much of the SL buffer the price used, such as 124. 0 if none.
+//     slBufferUsed              how much of the SL buffer the price used, such as 124. 0 if none.
 //     maxTpReached        furthest price reached before the BE hit, or 0 for a losing trade
 //     maxTpR_Potential    max TP in R that the trade would potentially reach before the BE hit:
 //                         the number on the maxTpReached label, such as 4.25, or 0 for a
@@ -45,7 +45,7 @@ indicator("EP Position", overlay = true, format = format.price, precision = 0, m
 //     minTpR_Expected                              all but the minTp line
 //     maxTpReached                                 all but the maxTpReached range and label
 //     slBuffer                                     all, with no amount on the SL buffer label
-//     slUsed, maxTpR_Potential, or reason          all
+//     slBufferUsed, maxTpR_Potential, or reason          all
 //     an unknown field                             all
 //     a ts that an earlier item in the list has    nothing for this copy
 // The script fills a label once it knows the result. A field you write twice counts as a mistake
@@ -65,7 +65,7 @@ indicator("EP Position", overlay = true, format = format.price, precision = 0, m
 //
 // EXAMPLE: a Long that reached 5R. 1R is the distance from o to sl.
 //
-//     "ts: 1795964400000; o: 56,399; slBuffer: 300; sl: 55,699; slUsed: 120; beR: 2; minTpR_Expected: 3; maxTpReached: 59,899; maxTpR_Potential: 5; reason: Bounce from MA50",
+//     "ts: 1795964400000; o: 56,399; slBuffer: 300; sl: 55,699; slBufferUsed: 120; beR: 2; minTpR_Expected: 3; maxTpReached: 59,899; maxTpR_Potential: 5; reason: Bounce from MA50",
 //
 // IF A DRAWING IS MISSING OR INCOMPLETE:
 // 1. Read the bottom-right table. If it lists mistakes, fix those records.
@@ -81,19 +81,19 @@ indicator("EP Position", overlay = true, format = format.price, precision = 0, m
 // TRADE LISTS: MA50 and MA200 trades, by timeframe.
 
 var array<string> MA50_1D_ROWS = array.from(
-    "ts: 1796806800000; o: 48,154; slBuffer: 300; sl: 47,363; slUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 51,081; maxTpR_Potential: 3.7; reason: Test 1: Long reached minTp",
-    "ts: 1796432400000; o: 43,295; slBuffer: 300; sl: 42,508; slUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 45,340; maxTpR_Potential: 2.6; reason: Test 2: Long closed on BE",
-    "ts: 1796666400000; o: 47,446; slBuffer: 300; sl: 46,653; slUsed: 300; beR: 2; minTpR_Expected: 3; maxTpReached: 0; maxTpR_Potential: 0; reason: Test 3: Long losing",
-    "ts: 1796032800000; o: 59,614; slBuffer: 300; sl: 60,431; slUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 57,777; maxTpR_Potential: 2.25; reason: Test 4: Short closed on BE",
-    "ts: 1796338800000; o: 52,753; slBuffer: 300; sl: 53,539; slUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 50,001; maxTpR_Potential: 3.5; reason: Test 5: Short reached minTp",
-    "ts: 1796551200000; o: 44,909; slBuffer: 300; sl: 44,122; slUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 47,268; maxTpR_Potential: 3; reason: Test 6: Long, label rounds to 3R",
-    "ts: 1795406400000; o: 61,140; slBuffer: 300; sl: 59,987; slUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 65534; maxTpR_Potential: 3.81; reason: Some reason",
-    "ts: 1794963600000; o: 64,703; slBuffer: 300; sl: 65,500; slUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 62,000; maxTpR_Potential: 3.39; reason: Some another reason",
-    "ts: 1796947200000; o: 47,000; slBuffer: 300; sl: 46,500; slUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 48,000; maxTpR_Potential: 2; reason: Test 9: maxTpReached at be",
-    "ts: 1796727600000; o: 47,800; slBuffer: 300; sl: 47,700; slUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 48,056; maxTpR_Potential: 2.56; reason: Test 10: 1R of 100, maxTpReached 0.56R past be",
-    "ts: 1795770000000; o: 48,154; slBuffer: 300; sl 47,363; slUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 51,081; maxTpR_Potential: 3.7; reason: Test 11: lost colon after sl",
-    "ts: 1795784400000; o: 48,154; slBuffer: 300; : 47,363; slUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 51,081; maxTpR_Potential: 3.7; reason: Test 12: lost name sl",
-    "ts: 1795755600000; o: 48,154; slBuffer: 300; sl: 47,363 slUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 51,081; maxTpR_Potential: 3.7; reason: Test 13: lost semicolon before slUsed",
+    "ts: 1796806800000; o: 48,154; slBuffer: 300; sl: 47,363; slBufferUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 51,081; maxTpR_Potential: 3.7; reason: Test 1: Long reached minTp",
+    "ts: 1796432400000; o: 43,295; slBuffer: 300; sl: 42,508; slBufferUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 45,340; maxTpR_Potential: 2.6; reason: Test 2: Long closed on BE",
+    "ts: 1796666400000; o: 47,446; slBuffer: 300; sl: 46,653; slBufferUsed: 300; beR: 2; minTpR_Expected: 3; maxTpReached: 0; maxTpR_Potential: 0; reason: Test 3: Long losing",
+    "ts: 1796032800000; o: 59,614; slBuffer: 300; sl: 60,431; slBufferUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 57,777; maxTpR_Potential: 2.25; reason: Test 4: Short closed on BE",
+    "ts: 1796338800000; o: 52,753; slBuffer: 300; sl: 53,539; slBufferUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 50,001; maxTpR_Potential: 3.5; reason: Test 5: Short reached minTp",
+    "ts: 1796551200000; o: 44,909; slBuffer: 300; sl: 44,122; slBufferUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 47,268; maxTpR_Potential: 3; reason: Test 6: Long, label rounds to 3R",
+    "ts: 1795406400000; o: 61,140; slBuffer: 300; sl: 59,987; slBufferUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 65534; maxTpR_Potential: 3.81; reason: Some reason",
+    "ts: 1794963600000; o: 64,703; slBuffer: 300; sl: 65,500; slBufferUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 62,000; maxTpR_Potential: 3.39; reason: Some another reason",
+    "ts: 1796947200000; o: 47,000; slBuffer: 300; sl: 46,500; slBufferUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 48,000; maxTpR_Potential: 2; reason: Test 9: maxTpReached at be",
+    "ts: 1796727600000; o: 47,800; slBuffer: 300; sl: 47,700; slBufferUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 48,056; maxTpR_Potential: 2.56; reason: Test 10: 1R of 100, maxTpReached 0.56R past be",
+    "ts: 1795770000000; o: 48,154; slBuffer: 300; sl 47,363; slBufferUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 51,081; maxTpR_Potential: 3.7; reason: Test 11: lost colon after sl",
+    "ts: 1795784400000; o: 48,154; slBuffer: 300; : 47,363; slBufferUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 51,081; maxTpR_Potential: 3.7; reason: Test 12: lost name sl",
+    "ts: 1795755600000; o: 48,154; slBuffer: 300; sl: 47,363 slBufferUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 51,081; maxTpR_Potential: 3.7; reason: Test 13: lost semicolon before slBufferUsed",
 )
 var array<string> MA50_4H_ROWS = array.from(
     ""
@@ -143,7 +143,7 @@ const int MAX_CANDLES = 100000
 // The table lists at most this many mistakes.
 const int MAX_ISSUES = 5
 // Field names in the order the log writes them.
-var array<string> FIELD_NAMES = array.from("ts", "o", "slBuffer", "sl", "slUsed", "beR", "minTpR_Expected", "maxTpReached", "maxTpR_Potential", "reason")
+var array<string> FIELD_NAMES = array.from("ts", "o", "slBuffer", "sl", "slBufferUsed", "beR", "minTpR_Expected", "maxTpReached", "maxTpR_Potential", "reason")
 
 // SETTINGS
 bool showMa50Input = input.bool(true, "MA50", inline = "strategy", group = FILTERS_GROUP)
@@ -374,9 +374,9 @@ fieldProblem(map<string, string> fields, array<string> repeatedNames, string nam
     else if name == "slBuffer"
         if na(number)
             problem := "Write slBuffer as a number, like 300 or 1,000."
-    else if name == "slUsed"
+    else if name == "slBufferUsed"
         if na(number)
-            problem := "Write slUsed as a number, like 124."
+            problem := "Write slBufferUsed as a number, like 124."
     else if name == "maxTpR_Potential"
         if na(number)
             problem := "Write maxTpR_Potential as a number, like 4.25."
@@ -761,7 +761,7 @@ if barstate.islast
         else if candleIndexAt(pickedTimeInput) < 0
             log.warning("No loaded candle at the picked time. Choose More > Reset points and click a candle.")
         else
-            string record = "ts: " + str.tostring(pickedTimeInput) + "; o: " + formatPrice(pickedPriceInput) + "; slBuffer: " + formatNumber(slBufferInput) + "; sl: " + BLANK + "; slUsed: " + BLANK + "; beR: " + formatR(beInput) + "; minTpR_Expected: " + formatR(minTpInput) + "; maxTpReached: " + BLANK + "; maxTpR_Potential: " + BLANK + "; reason: " + BLANK
+            string record = "ts: " + str.tostring(pickedTimeInput) + "; o: " + formatPrice(pickedPriceInput) + "; slBuffer: " + formatNumber(slBufferInput) + "; sl: " + BLANK + "; slBufferUsed: " + BLANK + "; beR: " + formatR(beInput) + "; minTpR_Expected: " + formatR(minTpInput) + "; maxTpReached: " + BLANK + "; maxTpR_Potential: " + BLANK + "; reason: " + BLANK
             // The quotes and the comma make the line ready to paste into a list.
             log.info("\n👇\n\"" + record + "\",")
         generatedThisRun := true
