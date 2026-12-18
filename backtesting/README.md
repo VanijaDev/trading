@@ -1,31 +1,34 @@
 # Backtesting
 
-Version 1, 2026-12-18. Each update raises the version: see "Versions of this guide" at the end.
+Version 2, 2026-12-18. Each update raises the version: see "Versions of this guide" at the end.
 
 You keep the EP Position backtest stats in the Google Sheet "Trading backtesting tmp", tab Sheet1. This folder explains the whole sheet and holds the scripts that changed and checked it.
 
 | File | Contents |
 |---|---|
-| `README.md` | The sheet explained: structure, inputs, trade list format, metrics, formulas, and how to change and check it |
+| `README.md` | The sheet explained: structure, inputs, cell colors, trade list format, metrics, formulas, and how to change and check it |
 | `scripts/verify_sheet.py` | Recounts each stat from the lists, and checks the labels, formulas and number formats |
 | `scripts/build_half_tp_batch.py` | Builds the batch that added TP 3.5, 4.5 and 5.5 on 2026-12-18 |
-| `snapshots/sheet1_2026-12-18.csv` | The values Sheet1 showed on 2026-12-18 at 11:38 (UTC−6): every list, input and stat |
+| `snapshots/sheet1_2026-12-18.csv` | The values Sheet1 showed on 2026-12-18 at 12:10 (UTC−6): every list, input and stat |
 
 ## How you use the sheet
 
 1. Log each trade with the EP Position indicator in TradingView (`indicators/entry_points/ep_position/ep_position.pine`). Its header explains how to make a record.
 2. Paste a setup's records into that setup's Indicator EP Array cell, one trade per line.
-3. Fill in the inputs: Num of Months, SL (in R) and BE (in R).
+3. Fill in the inputs: the Conf candles line in column D, Num of Months, SL (in R) and BE (in R). The inputs and the list have a blue fill.
 4. Read the stats. Formulas count them for each TP from 3R to 6R, in half steps.
 5. Compare setups tested over the same months by their Best Net Profit, as the note on that row says.
 
 Column H of the sheet, "How to use", holds your own instructions:
 
 ```text
-1. Read the notes with descriptions & examples
+1. Read notes with descriptions & examples
 2. input values in cells with blue background (data format example in note)
+The most important statistics params, IMO
 The best setup for the pair + TF, SL buffer (not overall)
 ```
+
+H3, H4 and H5 form the color key: the text in each of them explains the fill it has. "Cell colors" lists the cells with each fill.
 
 ## Sheet structure
 
@@ -35,7 +38,7 @@ Row 1 holds the headers Pair (A1), Timeframe (B1), Buffer, $ (C1), Details (G1),
 
 - A:C: the title cells over each table's base row name the pair, the timeframe and the SL buffer in dollars. A table with an empty title cell shares the value of the table before it.
 - G2:G3, Details: "BE: 2R" and "min TP: 3R".
-- H2:H4, How to use: your instructions, quoted in "How you use the sheet".
+- H2:H5, How to use: your instructions and the color key, quoted in "How you use the sheet".
 - I, Questions: your open questions.
 
 ### Tables
@@ -96,12 +99,25 @@ Each TP block lists the TP values 3, 3.5, 4, 4.5, 5, 5.5 and 6 in column D.
 
 | Row | Input | Formulas that read it |
 |---|---|---|
+| R | The Conf candles line in column D | None |
 | R+1 | Setup names | None |
 | R+2 | Num of Months | Avg Trades/Month |
 | R+3 | SL (in R) | Profit Factor and Net Profit, and through Net Profit, Expectancy and both Best rows |
 | R+4 | BE (in R) | None |
 | R+59 | Misc details | None |
 | R+60 | Indicator EP Array | Each stat |
+
+### Cell colors
+
+The color key in H3:H5 gives three fills a meaning:
+
+| Fill | Key | Cells |
+|---|---|---|
+| Blue, #c9daf8 | H3: input values | In each section: the Conf candles line (D, row R), and each setup's Num of Months, SL (in R) and BE (in R) (R+2 to R+4) and Indicator EP Array (R+60) |
+| Yellow, #ffe599 | H4: the most important stats | In each section: Avg Trades/Month (R+8), Best maxTpR_Potential (R+57) and Best Net Profit (R) (R+58), the label and each setup's value |
+| Green, #00ff00 | H5: the best setup for the pair, timeframe and SL buffer | One setup name in row R+1. On 2026-12-18: E261, TTF (1) + LTF pattern, in the 1D, $500, Conf candles 1 table |
+
+The Metric row (R+1) has a dark green fill, #38761d, with bold white text. The rows under it alternate white and light grey, #f3f3f3. In each TP block, TP 3 and 3.5, 4 and 4.5, and 5 and 5.5 share a color: each row added on 2026-12-18 took the fill of the row before it.
 
 ## The trade list
 
@@ -347,9 +363,17 @@ Formulas replaced the hand-typed Total Trades, Losses, Max number of consecutive
 
 maxTpR_Potential carries up to two decimals, and the MinTp input steps by 0.5R (`ep_position.pine`, line 171), so a half-step TP can earn more than the whole TPs next to it. The change added TP 3.5, 4.5 and 5.5 to each TP block, including BE, in the template and all six tables. It ran as one batch of 200 requests: 126 row inserts, 18 template cell writes, 42 copies into the tables and 14 number format resets. The batch ran on a copy of Sheet1 and passed the checks. The same batch on Sheet1 passed the same checks.
 
+### 2026-12-18: cell colors
+
+As the key in H3 describes, you gave the template's inputs and list a blue fill. You reset the inputs' text color from blue to the default and added the H4 line to the key. One batch of 12 requests copied the fill and the text color to the inputs and lists of the six tables: 96 cells. The tables' Conf candles lines had the blue fill before the change.
+
 ## Versions of this guide
 
 Each update raises the version number at the top of this file and adds an entry here. The commit of each version carries the git tag `backtesting-vN`, such as `backtesting-v1`.
+
+### Version 2, 2026-12-18
+
+Adds "Cell colors" and the history of the color change, quotes column H as it reads at 12:10, adds the Conf candles line to the inputs, and updates the snapshot of Sheet1 to 12:10.
 
 ### Version 1, 2026-12-18
 
