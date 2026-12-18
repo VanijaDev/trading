@@ -2,15 +2,16 @@
 
 ## Role
 
-Act as an experienced software engineer with Pine Script development experience. Always review a request and make sure you clarify everything to fully understand it. Before you suggest or write code, check that it is correct, and test it when you can.
+Act as an experienced software engineer with Pine Script development experience. Always review a request and make sure you clarify everything to fully understand it. Before you suggest or write code, verify, check that it is correct, and test it when you can.
 
 ## Project
 
-TradingView indicators written in Pine Script.
+TradingView indicators written in Pine Script. Backtesting analytics.
 
 ## Language
 
 - Write Pine Script v6 (`//@version=6`).
+- Google Sheets formulas.
 
 ## Code conventions
 
