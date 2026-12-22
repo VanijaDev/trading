@@ -2,53 +2,75 @@
 indicator("Wick Tweezer Reversal", shorttitle = "Wick Tweez", overlay = true)
 
 // DESCRIPTION: Wick Tweezer Reversal
-// The script marks a reversal pattern at a local high or low: a candle with a long wick, followed
-// by two flat candles. The flat candles have opposite colors. Their tops line up at a local high,
-// and their bottoms line up at a local low. Traders call such a pair a tweezer top or a tweezer
-// bottom.
+// The script marks a reversal pattern at a local high or low: a candle with a long wick and two
+// flat candles. The flat candles have opposite colors. Their tops line up at a local high, and
+// their bottoms line up at a local low. Traders call such a pair a tweezer top or a tweezer bottom.
 //
-// A local high needs all six checks to pass:
-// 1. Candle 1's high sits at or above the highs of the Previous candles.
-// 2. Candle 1's upper wick reaches Min first wick, as a % of its size.
-// 3. The first flat candle is green and the second is red.
-// 4. The green candle's close and the red candle's open match within Max close/open difference.
-// 5. The highs of the two flat candles match within Max highs/lows difference.
-// 6. The upper wick of each flat candle stays within Max flat wick, as a % of its body.
+// The Long wick candle setting picks the order:
+// - First: the long wick, then the two flat candles.
+// - Last: the two flat candles, then the long wick.
+// - Both: marks both orders.
+//
+// A local high needs all eight checks to pass, in either order:
+// 1. The long wick candle's high sits at or above the highs of the Previous candles.
+// 2. Its upper wick reaches Min long wick, as a % of its size.
+// 3. Its size reaches Min wick candle size, as a % of the smaller flat candle's size.
+// 4. The highs of the long wick candle and both flat candles match within Max highs/lows difference
+//    of all 3, as a % of the average size of these three candles.
+// 5. The first flat candle is green and the second is red.
+// 6. The green candle's close and the red candle's open match within Max close/open difference.
+// 7. The highs of the two flat candles match within Max highs/lows difference.
+// 8. The upper wick of each flat candle stays within Max flat wick, as a % of its body.
+//
+// The order Last adds one check: the body of the long wick candle stays under the body tops of both
+// flat candles.
 //
 // A local low mirrors the checks: it uses lows and lower wicks, and the flat candles go red, green.
 //
-// The 4-candle version has a middle candle between candle 1 and the flat candles. At a local high,
-// its body stays under the body tops of both flat candles. Its high stays under candle 1's high and
-// under the higher of the two flat candles' highs.
+// The 4-candle version has a middle candle between the long wick candle and the flat candles. At a
+// local high, its body stays under the body tops of both flat candles. Its high stays under the
+// long wick candle's high and under the higher of the two flat candles' highs. Checks 3 and 4 leave
+// the middle candle out.
 //
 // A red triangle over the last candle marks a local high. A green triangle under it marks a local
 // low. The triangle appears when the last candle closes. The script checks the candles before the
-// pattern and doesn't wait for candles after it.
+// pattern and doesn't wait for candles after it. The same flat candles can lead to up to three
+// triangles: one for the order First, one for the order Last with 3 candles, and one for the order
+// Last with 4 candles.
 //
 // The script sets no limit for the wicks on the other side, but they count in a candle's size. It
-// doesn't check the distance between the flat candles and candle 1's wick, or how large any candle
-// is.
+// compares the sizes of the pattern's candles with each other only, so a pattern of three small
+// candles can pass.
 //
 // Size = high - low.
 // Body = |close - open|.
 // Upper wick = high - body top.
 // Lower wick = body bottom - low.
 // Green: close > open. Red: close < open.
-// Previous candles: the N candles before candle 1, where N is the Previous candles setting.
+// Previous candles: the N candles before the pattern, where N is the Previous candles setting.
 
 const string PATTERN_GROUP = "Pattern"
-const string CANDLE_1_GROUP = "Candle 1"
+const string WICK_GROUP = "Wick candle"
 const string FLAT_GROUP = "Flat candles"
 const float MIN_PERCENT = 0.0
 const float HUNDRED_PERCENT = 100.0
 const float PERCENT_STEP = 1.0
 const int PERCENT_DECIMALS = 6
-// History offsets from the last candle, the second flat candle.
+// Number of candles in each version of the pattern.
+const int VERSION_3_CANDLES = 3
+const int VERSION_4_CANDLES = 4
+// History offset of the first flat candle, counted back from the second one.
 const int FLAT_1_OFFSET = 1
-const int MIDDLE_OFFSET = 2
-// Candle 1 sits one candle further back in the 4-candle version.
-const int VERSION_3_CANDLE_1_OFFSET = 2
-const int VERSION_4_CANDLE_1_OFFSET = 3
+// History offsets of the middle candle, counted back from the pattern's last candle.
+// Wick first: wick, middle, flat, flat. Wick last: flat, flat, middle, wick.
+const int WICK_FIRST_MIDDLE_OFFSET = 2
+const int WICK_LAST_MIDDLE_OFFSET = 1
+
+// @enum Orders of the pattern. The titles appear in the Long wick candle dropdown.
+enum PatternOrder
+    wickFirst = "First"
+    wickLast = "Last"
+    both = "Both"
 
 // @enum Versions of the pattern. The titles appear in the Pattern candles dropdown.
 enum PatternVersion
@@ -56,12 +78,15 @@ enum PatternVersion
     four = "4"
     both = "3 and 4"
 
-PatternVersion versionInput = input.enum(PatternVersion.three, "Pattern candles", group = PATTERN_GROUP, tooltip = "3: candle 1, then the two flat candles. 4: candle 1, a middle candle, then the two flat candles. 3 and 4: marks both versions.")
-int previousCandlesInput = input.int(10, "Previous candles", minval = 1, maxval = 500, group = PATTERN_GROUP, tooltip = "Number of candles before candle 1. Local high: candle 1's high must sit at or above the highest of their highs. Local low: candle 1's low must sit at or under the lowest of their lows. Ties pass.")
-float firstWickMinInput = input.float(35.0, "Min first wick, % of candle", minval = MIN_PERCENT, maxval = HUNDRED_PERCENT, step = PERCENT_STEP, group = CANDLE_1_GROUP, tooltip = "Minimum wick of candle 1, as a % of its size (high - low). Local high: upper wick, high - body top. Local low: lower wick, body bottom - low.")
+PatternOrder orderInput = input.enum(PatternOrder.wickFirst, "Long wick candle", group = PATTERN_GROUP, tooltip = "Place of the long wick candle in the pattern. First: the long wick, then the two flat candles. Last: the two flat candles, then the long wick. Both: marks both orders.")
+PatternVersion versionInput = input.enum(PatternVersion.three, "Pattern candles", group = PATTERN_GROUP, tooltip = "3: the long wick candle and the two flat candles. 4: adds a middle candle between the long wick candle and the flat candles. 3 and 4: marks both versions.")
+int previousCandlesInput = input.int(10, "Previous candles", minval = 1, maxval = 500, group = PATTERN_GROUP, tooltip = "Number of candles before the pattern. Local high: the long wick candle's high must sit at or above the highest of their highs. Local low: its low must sit at or under the lowest of their lows. Ties pass.")
+float allHighsLowsDifferenceMaxInput = input.float(25.0, "Max highs/lows difference of all 3, %", minval = MIN_PERCENT, step = PERCENT_STEP, group = PATTERN_GROUP, tooltip = "Maximum difference between the highest and the lowest of three highs: the long wick candle's and both flat candles'. It is a % of the average size (high - low) of these three candles. A local low compares their lows. The middle candle doesn't count.")
+float longWickMinInput = input.float(35.0, "Min long wick, % of candle", minval = MIN_PERCENT, maxval = HUNDRED_PERCENT, step = PERCENT_STEP, group = WICK_GROUP, tooltip = "Minimum wick of the long wick candle, as a % of its size (high - low). Local high: upper wick, high - body top. Local low: lower wick, body bottom - low.")
+float wickCandleSizeMinInput = input.float(60.0, "Min wick candle size, % of smaller flat", minval = MIN_PERCENT, step = PERCENT_STEP, group = WICK_GROUP, tooltip = "Minimum size (high - low) of the long wick candle, as a % of the smaller flat candle's size. The middle candle doesn't count. 0 turns this check off.")
 float flatWickMaxInput = input.float(25.0, "Max flat wick, % of body", minval = MIN_PERCENT, step = PERCENT_STEP, group = FLAT_GROUP, tooltip = "Maximum wick of each flat candle, as a % of that candle's body (|close - open|). Local high: upper wick. Local low: lower wick. The wick on the other side can have any length.")
 float closeOpenDifferenceMaxInput = input.float(10.0, "Max close/open difference, %", minval = MIN_PERCENT, step = PERCENT_STEP, group = FLAT_GROUP, tooltip = "Maximum difference between the first flat candle's close and the second flat candle's open, as a % of the two candles' average size (high - low).")
-float highsLowsDifferenceMaxInput = input.float(10.0, "Max highs/lows difference, %", minval = MIN_PERCENT, step = PERCENT_STEP, group = FLAT_GROUP, tooltip = "Maximum difference between the two flat candles' highs, as a % of their average size (high - low). A local low compares their lows.")
+float highsLowsDifferenceMaxInput = input.float(20.0, "Max highs/lows difference, %", minval = MIN_PERCENT, step = PERCENT_STEP, group = FLAT_GROUP, tooltip = "Maximum difference between the two flat candles' highs, as a % of their average size (high - low). A local low compares their lows.")
 
 // @function Converts a price distance to a percentage of another price distance.
 // @param part Price distance in ticks, such as a wick or the difference between two highs.
@@ -72,28 +97,61 @@ float highsLowsDifferenceMaxInput = input.float(10.0, "Max highs/lows difference
 percentOf(float part, float whole) =>
     whole > 0 ? math.round(part / whole * HUNDRED_PERCENT, PERCENT_DECIMALS) : na
 
-// @function Checks for the pattern at a local high, with the current candle as the last one. For a
-//           local low, pass the negated prices and swap high and low. That turns the chart upside
-//           down, so a local low passes the checks of a local high. `ta.highest()` and the `[]`
-//           history reads need every candle, so call this function on each one.
+// @function Checks the middle candle of the 4-candle version at a local high. All prices are in
+//           ticks.
+// @param middleBodyTop Body top of the middle candle.
+// @param middleHigh High of the middle candle.
+// @param wickHigh High of the long wick candle.
+// @param flatBodyTop Lower one of the flat candles' two body tops.
+// @param flatHigh Higher one of the flat candles' two highs.
+// @returns true when the body stays under both flat body tops, and the high stays under the long
+//          wick candle's high and under the higher flat high.
+isMiddleCandle(float middleBodyTop, float middleHigh, float wickHigh, float flatBodyTop, float flatHigh) =>
+    middleBodyTop < flatBodyTop and middleHigh < math.min(wickHigh, flatHigh)
+
+// @function Compares the long wick candle with the two flat candles at a local high. All sizes and
+//           highs are in ticks.
+// @param wickSize Size of the long wick candle (high - low).
+// @param wickHigh High of the long wick candle.
+// @param flat1Size Size of the first flat candle.
+// @param flat1High High of the first flat candle.
+// @param flat2Size Size of the second flat candle.
+// @param flat2High High of the second flat candle.
+// @returns true when the long wick candle is large enough and the three highs match.
+// Dependencies: `wickCandleSizeMinInput`, `allHighsLowsDifferenceMaxInput`, `percentOf()`.
+wickCandleFits(float wickSize, float wickHigh, float flat1Size, float flat1High, float flat2Size, float flat2High) =>
+    bool isLargeEnough = percentOf(wickSize, math.min(flat1Size, flat2Size)) >= wickCandleSizeMinInput
+    float highsDifference = math.max(wickHigh, flat1High, flat2High) - math.min(wickHigh, flat1High, flat2High)
+    bool allHighsMatch = percentOf(highsDifference, math.avg(wickSize, flat1Size, flat2Size)) <= allHighsLowsDifferenceMaxInput
+    isLargeEnough and allHighsMatch
+
+// @function Checks for one version of the pattern at a local high, with the current candle as the
+//           last one. For a local low, pass the negated prices and swap high and low. That turns
+//           the chart upside down, so a local low passes the checks of a local high.
+//           `ta.highest()` and the `[]` history reads need every candle, so call this function on
+//           each one.
 // @param openPrice Open of the current candle, in ticks. Local low: the negated open.
 // @param highPrice High of the current candle, in ticks. Local low: the negated low.
 // @param lowPrice Low of the current candle, in ticks. Local low: the negated high.
 // @param closePrice Close of the current candle, in ticks. Local low: the negated close.
-// @returns true when the current candle completes a version that Pattern candles selects.
-// Dependencies: the six inputs, the four offset constants, `percentOf()`.
-isLocalHighPattern(float openPrice, float highPrice, float lowPrice, float closePrice) =>
+// @param patternCandles Number of candles in the version: VERSION_3_CANDLES or VERSION_4_CANDLES.
+//        A constant, so Pine knows how far back the function reads before the first live candle.
+// @returns true when the current candle completes this version in an order that Long wick candle
+//          selects.
+// Dependencies: every input but `versionInput`, FLAT_1_OFFSET, WICK_FIRST_MIDDLE_OFFSET,
+// WICK_LAST_MIDDLE_OFFSET, VERSION_4_CANDLES, `percentOf()`, `isMiddleCandle()`,
+// `wickCandleFits()`.
+isLocalHighPattern(float openPrice, float highPrice, float lowPrice, float closePrice, const int patternCandles) =>
     float candleSize = highPrice - lowPrice
     float bodyTop = math.max(openPrice, closePrice)
     float upperWick = highPrice - bodyTop
+    bool wickIsLong = percentOf(upperWick, candleSize) >= longWickMinInput
 
-    // Candle 1. The window ends on the candle before it, so it covers the Previous candles. Without
+    // The window ends on the candle before the pattern, so it covers the Previous candles. Without
     // enough history the window returns na, and a comparison with na is false.
-    float previousHighest = ta.highest(highPrice, previousCandlesInput)[1]
-    bool wickIsLong = percentOf(upperWick, candleSize) >= firstWickMinInput
-    bool isCandle1 = wickIsLong and highPrice >= previousHighest
+    float previousHighest = ta.highest(highPrice, previousCandlesInput)[patternCandles]
 
-    // Flat candles.
+    // Flat pair that ends on the current candle.
     bool isGreen = closePrice > openPrice
     bool isRed = closePrice < openPrice
     bool wickIsShort = percentOf(upperWick, math.abs(closePrice - openPrice)) <= flatWickMaxInput
@@ -102,16 +160,31 @@ isLocalHighPattern(float openPrice, float highPrice, float lowPrice, float close
     bool wicksFit = wickIsShort[FLAT_1_OFFSET] and wickIsShort
     bool closeMeetsOpen = percentOf(math.abs(closePrice[FLAT_1_OFFSET] - openPrice), averageFlatSize) <= closeOpenDifferenceMaxInput
     bool highsMatch = percentOf(math.abs(highPrice[FLAT_1_OFFSET] - highPrice), averageFlatSize) <= highsLowsDifferenceMaxInput
-    bool flatPairFits = colorsFit and wicksFit and closeMeetsOpen and highsMatch
-
-    // Middle candle of the 4-candle version.
+    bool isFlatPair = colorsFit and wicksFit and closeMeetsOpen and highsMatch
     float lowerFlatBodyTop = math.min(bodyTop[FLAT_1_OFFSET], bodyTop)
     float flatHighest = math.max(highPrice[FLAT_1_OFFSET], highPrice)
-    bool middleFits = bodyTop[MIDDLE_OFFSET] < lowerFlatBodyTop and highPrice[MIDDLE_OFFSET] < math.min(highPrice[VERSION_4_CANDLE_1_OFFSET], flatHighest)
 
-    bool threePasses = versionInput != PatternVersion.four and isCandle1[VERSION_3_CANDLE_1_OFFSET]
-    bool fourPasses = versionInput != PatternVersion.three and isCandle1[VERSION_4_CANDLE_1_OFFSET] and middleFits
-    flatPairFits and (threePasses or fourPasses)
+    // Wick first: the current candle ends the flat pair, and the pattern starts with the long wick.
+    int startOffset = patternCandles - 1
+    bool startWickIsLong = wickIsLong[startOffset]
+    float startHigh = highPrice[startOffset]
+    float startSize = candleSize[startOffset]
+    bool startWickFits = wickCandleFits(startSize, startHigh, candleSize[FLAT_1_OFFSET], highPrice[FLAT_1_OFFSET], candleSize, highPrice)
+    bool passesWickFirst = isFlatPair and startWickIsLong and startHigh >= previousHighest and startWickFits
+
+    // Wick last: the current candle has the long wick, and the pattern starts with the flat pair.
+    int pairEndOffset = startOffset - FLAT_1_OFFSET
+    bool startIsFlatPair = isFlatPair[pairEndOffset]
+    float startFlatBodyTop = lowerFlatBodyTop[pairEndOffset]
+    float startFlatHighest = flatHighest[pairEndOffset]
+    bool endWickFits = wickCandleFits(candleSize, highPrice, startSize, startHigh, candleSize[pairEndOffset], highPrice[pairEndOffset])
+    bool passesWickLast = startIsFlatPair and wickIsLong and highPrice >= previousHighest and bodyTop < startFlatBodyTop and endWickFits
+
+    if patternCandles == VERSION_4_CANDLES
+        passesWickFirst := passesWickFirst and isMiddleCandle(bodyTop[WICK_FIRST_MIDDLE_OFFSET], highPrice[WICK_FIRST_MIDDLE_OFFSET], startHigh, lowerFlatBodyTop, flatHighest)
+        passesWickLast := passesWickLast and isMiddleCandle(bodyTop[WICK_LAST_MIDDLE_OFFSET], highPrice[WICK_LAST_MIDDLE_OFFSET], highPrice, startFlatBodyTop, startFlatHighest)
+
+    (orderInput != PatternOrder.wickLast and passesWickFirst) or (orderInput != PatternOrder.wickFirst and passesWickLast)
 
 // Prices in whole ticks, as the chart shows them. A feed can carry more decimals than the tick, and
 // then two highs that look equal on the chart would differ. Ticks also help coins with tiny prices:
@@ -121,9 +194,16 @@ float highTicks = math.round(high / syminfo.mintick)
 float lowTicks = math.round(low / syminfo.mintick)
 float closeTicks = math.round(close / syminfo.mintick)
 
-bool isHighPattern = isLocalHighPattern(openTicks, highTicks, lowTicks, closeTicks)
+bool isHighPattern3 = isLocalHighPattern(openTicks, highTicks, lowTicks, closeTicks, VERSION_3_CANDLES)
+bool isHighPattern4 = isLocalHighPattern(openTicks, highTicks, lowTicks, closeTicks, VERSION_4_CANDLES)
 // A local low is a local high on the upside-down chart: negated prices, with high and low swapped.
-bool isLowPattern = isLocalHighPattern(-openTicks, -lowTicks, -highTicks, -closeTicks)
+bool isLowPattern3 = isLocalHighPattern(-openTicks, -lowTicks, -highTicks, -closeTicks, VERSION_3_CANDLES)
+bool isLowPattern4 = isLocalHighPattern(-openTicks, -lowTicks, -highTicks, -closeTicks, VERSION_4_CANDLES)
+
+bool marksVersion3 = versionInput != PatternVersion.four
+bool marksVersion4 = versionInput != PatternVersion.three
+bool isHighPattern = (marksVersion3 and isHighPattern3) or (marksVersion4 and isHighPattern4)
+bool isLowPattern = (marksVersion3 and isLowPattern3) or (marksVersion4 and isLowPattern4)
 
 // Triangles appear on confirmed candles, so the forming candle can't show one.
 bool newHighPattern = barstate.isconfirmed and isHighPattern
