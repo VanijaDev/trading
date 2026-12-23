@@ -1,4 +1,4 @@
-"""Check the backtest sheet: labels, formulas, number formats and every stat.
+"""Check the backtest sheet: labels, notes, formulas, number formats and every stat.
 
 Usage: python3 -I verify_sheet.py GRID.json
 
@@ -7,47 +7,61 @@ Sheets connector saves ({"content": {"sheets": [...]}}) or a Sheets API response
 ({"sheets": [...]}). Read the range Sheet1!A1:J<last row> with these fields:
 
     sheets.properties.gridProperties
-    sheets.bandedRanges.range
     sheets.data.startRow
     sheets.data.startColumn
     sheets.data.rowData.values.userEnteredValue
-    sheets.data.rowData.values.formattedValue
+    sheets.data.rowData.values.effectiveValue
     sheets.data.rowData.values.note
     sheets.data.rowData.values.userEnteredFormat.numberFormat
     sheets.data.rowData.values.userEnteredFormat.textFormat
 
 The script finds each section by the "Indicator EP Array" label in column D: the
-section's base row R is that row minus 60. The section at R = 2 is the template and
+section's base row R is that row minus 61. The section at R = 2 is the template and
 uses column E. Each other section is a table and uses columns E:H. For each section
 and column the script checks:
 
-1. The labels in column D, and the TP values 3, 3.5, 4, 4.5, 5, 5.5 and 6 in bold in
-   each TP block.
-2. Each formula from Total Trades (R+5) to Best Net Profit (R+58) against its pattern.
-3. Each shown number against a count the script makes from the list's text.
-4. Number formats, and black text in the Wins rows.
+1. The STF line in column D (R), and its number in the table's setup names (R+1).
+2. The labels in column D, their notes against the template's notes, and the TP values
+   3, 3.5, 4, 4.5, 5, 5.5 and 6 in bold in each TP block.
+3. Each formula from Total Trades (R+5) to Best Net Profit Annually (R+59) against its
+   pattern.
+4. Each number in those rows against a count the script makes from the list's text.
+5. The number format and the black text of those rows.
 
-It prints the banded ranges, the offsets of the column D labels that carry a note,
-and each problem it finds. Exit status: 0 with no problems, 1 with problems.
+It prints each problem it finds. Exit status: 0 with no problems, 1 with problems.
 """
 import json
 import re
 import sys
 
 COLS = "ABCDEFGHIJ"
+TEMPLATE = 2  # base row of the template
 TPS = [3, 3.5, 4, 4.5, 5, 5.5, 6]
-# Offset of each TP block's first row (TP 3) from the section's base row.
-BLOCKS = {"Wins": 10, "BE": 18, "Win Rate": 26, "Profit Factor": 34, "Net Profit": 42, "Expectancy": 50}
-# Column D label per offset from the base row.
+# The layout: column D label per offset from a section's base row. The TP rows of a block
+# follow its label. The offsets below come from this table.
 LABELS = {1: "Metric", 2: "Num of Months", 3: "SL (in R)", 4: "BE (in R)", 5: "Total Trades", 6: "Losses",
           7: "Max number of consecutive losses", 8: "Avg Trades/Month",
           9: "Wins (maxTpR_Potential ≥ TP)", 17: "BE", 25: "Win Rate", 33: "Profit Factor",
           41: "Net Profit (R)", 49: "Expectancy (R per trade)", 57: "Best maxTpR_Potential",
-          58: "Best Net Profit (R)", 59: "Misc details", 60: "Indicator EP Array"}
-# Number format pattern per TP block. None is the automatic format.
-FORMATS = {"Wins": "#,##0", "BE": "#,##0", "Win Rate": "0.00%", "Profit Factor": "#,##0.00",
-           "Net Profit": None, "Expectancy": "#,##0.00"}
-# Start of the formulas that read the list. {L} is the list cell, such as E62.
+          58: "Best Net Profit (R)", 59: "Best Net Profit Annually (R)", 60: "Misc details",
+          61: "Indicator EP Array"}
+ROW = {label: offset for offset, label in LABELS.items()}
+MONTHS, SL = ROW["Num of Months"], ROW["SL (in R)"]
+TOTAL, LOSSES = ROW["Total Trades"], ROW["Losses"]
+LONGEST, AVG_TRADES = ROW["Max number of consecutive losses"], ROW["Avg Trades/Month"]
+BEST_TP, BEST_NET = ROW["Best maxTpR_Potential"], ROW["Best Net Profit (R)"]
+BEST_ANNUAL, LIST = ROW["Best Net Profit Annually (R)"], ROW["Indicator EP Array"]
+# Offset of each TP block's first row, TP 3.
+WINS, BE = ROW["Wins (maxTpR_Potential ≥ TP)"] + 1, ROW["BE"] + 1
+WIN_RATE, PROFIT_FACTOR = ROW["Win Rate"] + 1, ROW["Profit Factor"] + 1
+NET, EXPECTANCY = ROW["Net Profit (R)"] + 1, ROW["Expectancy (R per trade)"] + 1
+BLOCKS = (WINS, BE, WIN_RATE, PROFIT_FACTOR, NET, EXPECTANCY)
+# Number format pattern of each stat. A block's pattern covers its TP rows. None is the
+# automatic format.
+FORMATS = {TOTAL: "#,##0", LOSSES: "#,##0", LONGEST: "#,##0", AVG_TRADES: "#,##0.00", WINS: "#,##0",
+           BE: "#,##0", WIN_RATE: "0.00%", PROFIT_FACTOR: "#,##0.00", NET: None, EXPECTANCY: "#,##0.00",
+           BEST_TP: None, BEST_NET: None, BEST_ANNUAL: None}
+# Start of the formulas that read the list. {L} is the list cell, such as E63.
 LET_HEAD = ('=LET(lines, TOCOL(SPLIT({L}, CHAR(10))), records, FILTER(lines, REGEXMATCH(lines & "", '
             '"^\\s*""ts:")), ')
 POTENTIALS = ('potentials, ARRAYFORMULA(VALUE(REGEXEXTRACT(records, "maxTpR_Potential:\\s*([0-9.]+)"))), '
@@ -84,26 +98,25 @@ def formula(cell):
     return ((cell or {}).get("userEnteredValue") or {}).get("formulaValue")
 
 
+def result(cell):
+    """@returns The unrounded number or the text the cell holds after its formula ran, an
+             error as text, such as "#REF", or None for a blank cell."""
+    value = (cell or {}).get("effectiveValue") or {}
+    if "errorValue" in value:
+        return "#" + value["errorValue"].get("type", "ERROR")
+    return value.get("numberValue", value.get("stringValue"))
+
+
 def number_format(cell):
-    """@returns The cell's number format pattern, or None for the automatic format."""
-    return (cell or {}).get("userEnteredFormat", {}).get("numberFormat", {}).get("pattern")
+    """@returns The cell's number format pattern, its type if it has no pattern, or None for the
+             automatic format."""
+    fmt = (cell or {}).get("userEnteredFormat", {}).get("numberFormat", {})
+    return fmt.get("pattern", fmt.get("type"))
 
 
-def shown(cell):
-    """@returns The text the cell shows, or an empty string."""
-    return (cell or {}).get("formattedValue", "")
-
-
-def to_number(text):
-    """Read a shown number such as 1,234, 2.5 or 33.33%.
-
-    @param text Shown text.
-    @returns The number. Raises ValueError for text that isn't a number.
-    """
-    text = text.replace(",", "")
-    if text.endswith("%"):
-        return float(text[:-1]) / 100
-    return float(text)
+def text_format(cell):
+    """@returns The cell's text format, such as {"bold": True}, or an empty dict."""
+    return (cell or {}).get("userEnteredFormat", {}).get("textFormat", {})
 
 
 def expected_formulas(R, X):
@@ -111,25 +124,31 @@ def expected_formulas(R, X):
 
     @param R Base row of the section.
     @param X Column letter, such as E.
-    @returns A dict that maps each row from R+5 to R+58 that holds a formula to that formula.
+    @returns A dict that maps the offset of each row that holds a formula to that formula.
     """
-    head = LET_HEAD.format(L=f"{X}{R + 60}")
-    f = {R + 5: head + "IFERROR(ROWS(records), 0))",
-         R + 6: head + POTENTIALS + "SUMPRODUCT(--(potentials = 0))))",
-         R + 7: head + POTENTIALS
+    def at(offset):
+        return f"{X}{R + offset}"
+
+    last = len(TPS) - 1
+    head = LET_HEAD.format(L=at(LIST))
+    net = f"{at(NET)}:{at(NET + last)}"
+    f = {TOTAL: head + "IFERROR(ROWS(records), 0))",
+         LOSSES: head + POTENTIALS + "SUMPRODUCT(--(potentials = 0))))",
+         LONGEST: head + POTENTIALS
          + "MAX(SCAN(0, potentials, LAMBDA(lossRun, potential, IF(potential = 0, lossRun + 1, 0))))))",
-         R + 8: f"=IFERROR({X}{R + 5}/{X}{R + 2}, 0)",
-         R + 26: f"=ARRAYFORMULA(IFERROR({X}{R + 10}:{X}{R + 16}/{X}{R + 5}, 0))",
-         R + 57: f'=IF({X}{R + 5}=0,"",INDEX($D{R + 42}:$D{R + 48},'
-                 f'MATCH(MAX({X}{R + 42}:{X}{R + 48}),{X}{R + 42}:{X}{R + 48},0)))',
-         R + 58: f'=IF({X}{R + 5}=0,"",MAX({X}{R + 42}:{X}{R + 48}))'}
+         AVG_TRADES: f"=IFERROR({at(TOTAL)}/{at(MONTHS)}, 0)",
+         WIN_RATE: f"=ARRAYFORMULA(IFERROR({at(WINS)}:{at(WINS + last)}/{at(TOTAL)}, 0))",
+         BEST_TP: f'=IF({at(TOTAL)}=0,"",INDEX($D{R + NET}:$D{R + NET + last},MATCH(MAX({net}),{net},0)))',
+         BEST_NET: f'=IF({at(TOTAL)}=0,"",MAX({net}))',
+         BEST_ANNUAL: f'=IF(OR({at(TOTAL)}=0,{at(MONTHS)}=0),"",{at(BEST_NET)}/{at(MONTHS)}*12)'}
     for i in range(len(TPS)):
-        w, b, p, n, e = (R + 10 + i, R + 18 + i, R + 34 + i, R + 42 + i, R + 50 + i)
-        f[w] = head + POTENTIALS + f"SUMPRODUCT(--(potentials >= $D{w}))))"
-        f[b] = f"={X}{R + 5}-{X}{w}-{X}{R + 6}"
-        f[p] = f"=IFERROR(($D{p}*{X}{w})/({X}{R + 6}*{X}{R + 3}), ($D{p}*{X}{w}))"
-        f[n] = f"=$D{n}*{X}{w}-{X}{R + 6}*{X}{R + 3}"
-        f[e] = f"=IFERROR({X}{n}/{X}{R + 5}, 0)"
+        wins, risk = at(WINS + i), f"{at(LOSSES)}*{at(SL)}"
+        profit = f"$D{R + PROFIT_FACTOR + i}*{wins}"
+        f[WINS + i] = head + POTENTIALS + f"SUMPRODUCT(--(potentials >= $D{R + WINS + i}))))"
+        f[BE + i] = f"={at(TOTAL)}-{wins}-{at(LOSSES)}"
+        f[PROFIT_FACTOR + i] = f"=IFERROR(({profit})/({risk}), ({profit}))"
+        f[NET + i] = f"=$D{R + NET + i}*{wins}-{risk}"
+        f[EXPECTANCY + i] = f"=IFERROR({at(NET + i)}/{at(TOTAL)}, 0)"
     return f
 
 
@@ -141,119 +160,120 @@ def parse_list(text):
              line with no number after maxTpR_Potential: gives None.
     """
     out = []
-    for line in (text or "").split("\n"):
+    for line in str(text or "").split("\n"):
         if re.match(r'^\s*"ts:', line):
             m = re.search(r"maxTpR_Potential:\s*([0-9.]+)", line)
             out.append(float(m.group(1)) if m else None)
     return out
 
 
-def expected_values(potentials, sl):
-    """Count the stats of one list, the way the sheet's formulas define them.
+def expected_values(potentials, sl, months):
+    """Count the stats of one list, the way the notes in the sheet define them.
 
     @param potentials maxTpR_Potential of each trade, in list order.
     @param sl SL in R.
-    @returns A dict of the stats. The TP stats hold one value per TP in TPS.
+    @param months Num of Months.
+    @returns A dict that maps the offset of each stat's row to its value. None is a blank cell.
     """
     n = len(potentials)
-    losses = sum(v == 0 for v in potentials)
+    losses = potentials.count(0)
     run = longest = 0
     for v in potentials:
         run = run + 1 if v == 0 else 0
         longest = max(longest, run)
+    lost = losses * sl
     wins = [sum(v >= tp for v in potentials) for tp in TPS]
-    net = [tp * w - losses * sl for tp, w in zip(TPS, wins)]
+    net = [tp * w - lost for tp, w in zip(TPS, wins)]
     best_net = max(net) if n else None
-    return {"total": n, "losses": losses, "longest": longest, "wins": wins,
-            "be": [n - w - losses for w in wins],
-            "win_rate": [w / n if n else 0 for w in wins],
-            "profit_factor": [(tp * w) / (losses * sl) if losses * sl else tp * w for tp, w in zip(TPS, wins)],
-            "net": net,
-            "expectancy": [x / n if n else 0 for x in net],
-            "best_tp": TPS[net.index(best_net)] if n else None,
-            "best_net": best_net}
+    values = {TOTAL: n, LOSSES: losses, LONGEST: longest, AVG_TRADES: n / months if months else 0,
+              BEST_TP: TPS[net.index(best_net)] if n else None, BEST_NET: best_net,
+              BEST_ANNUAL: best_net / months * 12 if n and months else None}
+    for i, (tp, w) in enumerate(zip(TPS, wins)):
+        values[WINS + i] = w
+        values[BE + i] = n - w - losses
+        values[WIN_RATE + i] = w / n if n else 0
+        values[PROFIT_FACTOR + i] = tp * w / lost if lost else tp * w
+        values[NET + i] = net[i]
+        values[EXPECTANCY + i] = net[i] / n if n else 0
+    return values
 
 
-def check_section(cells, R, columns, bad):
-    """Check one section.
+def check_labels(cells, R, columns, bad):
+    """Check column D and the setup names of one section.
 
     @param cells Cell map from load().
     @param R Base row of the section.
     @param columns Column letters to check.
     @param bad Function that records a problem message.
-    @returns The count of shown numbers checked.
     """
+    line = entered(cells.get((R, 3)))
+    stf = re.match(r"STF: (\w+); BE: [\w.]+; min TP: [\w.]+$", str(line))
+    if not stf:
+        bad(f"D{R}: want 'STF: N; BE: NR; min TP: NR', got {line!r}")
+    elif R != TEMPLATE:
+        for X in columns:
+            name = entered(cells.get((R + 1, COLS.index(X))))
+            if name and f"STF ({stf.group(1)})" not in str(name):
+                bad(f"{X}{R + 1}: {name!r} doesn't name STF ({stf.group(1)}), the number in D{R}")
     for off, label in LABELS.items():
-        got = entered(cells.get((R + off, 3)))
-        if got != label:
-            bad(f"D{R + off}: want {label!r}, got {got!r}")
-    for name, start in BLOCKS.items():
+        cell, model = cells.get((R + off, 3)) or {}, cells.get((TEMPLATE + off, 3)) or {}
+        if entered(cell) != label:
+            bad(f"D{R + off}: want {label!r}, got {entered(cell)!r}")
+        if cell.get("note") != model.get("note"):
+            bad(f"D{R + off}: the note differs from the template's note in D{TEMPLATE + off}")
+    for start in BLOCKS:
         for i, tp in enumerate(TPS):
             cell = cells.get((R + start + i, 3))
             if entered(cell) != tp:
-                bad(f"D{R + start + i} ({name}): want {tp}, got {entered(cell)!r}")
-            if not (cell or {}).get("userEnteredFormat", {}).get("textFormat", {}).get("bold"):
+                bad(f"D{R + start + i} ({LABELS[start - 1]}): want {tp}, got {entered(cell)!r}")
+            if not text_format(cell).get("bold"):
                 bad(f"D{R + start + i}: the TP value isn't bold")
-    checked = 0
-    for X in columns:
-        ci = COLS.index(X)
-        # 2. Formulas.
-        want_formulas = expected_formulas(R, X)
-        for row in range(R + 5, R + 59):
-            got, want = formula(cells.get((row, ci))), want_formulas.get(row)
-            if got != want:
-                bad(f"{X}{row}: formula\n     want {want}\n     got  {got}")
-        # 3. Shown numbers.
-        potentials = parse_list(entered(cells.get((R + 60, ci))))
-        if None in potentials:
-            bad(f"{X}{R + 60}: a trade line has no number after maxTpR_Potential:")
-            continue
-        try:
-            sl = to_number(shown(cells.get((R + 3, ci))))
-        except ValueError:
-            bad(f"{X}{R + 3}: SL shows {shown(cells.get((R + 3, ci)))!r}, not a number")
-            continue
-        s = expected_values(potentials, sl)
-        pairs = [(R + 5, s["total"], 0), (R + 6, s["losses"], 0), (R + 7, s["longest"], 0)]
-        for i in range(len(TPS)):
-            pairs += [(R + 10 + i, s["wins"][i], 0), (R + 18 + i, s["be"][i], 0),
-                      (R + 26 + i, s["win_rate"][i], 0.00005), (R + 34 + i, s["profit_factor"][i], 0.005),
-                      (R + 42 + i, s["net"][i], 0), (R + 50 + i, s["expectancy"][i], 0.005)]
-        for row, want, tolerance in pairs:
-            text = shown(cells.get((row, ci)))
-            try:
-                got = to_number(text)
-            except ValueError:
-                bad(f"{X}{row}: shows {text!r}, want {want}")
-                continue
-            if abs(got - want) > tolerance + 1e-9:
-                bad(f"{X}{row}: shows {text!r}, want {want}")
-            checked += 1
-        for row, want in ((R + 57, s["best_tp"]), (R + 58, s["best_net"])):
-            text = shown(cells.get((row, ci)))
-            want_text = "" if want is None else f"{want:g}"
-            if text != want_text:
-                bad(f"{X}{row}: shows {text!r}, want {want_text!r}")
-            checked += 1
-        # Net Profit shows halves, such as 22.5, without rounding.
-        for i in range(len(TPS)):
-            text = shown(cells.get((R + 42 + i, ci)))
-            if text != f"{s['net'][i]:g}":
-                bad(f"{X}{R + 42 + i}: Net Profit shows {text!r}, want {s['net'][i]:g}")
-        # 4. Number formats, and black text in the Wins rows.
-        for name, start in BLOCKS.items():
-            for i in range(len(TPS)):
-                cell = cells.get((R + start + i, ci))
-                if number_format(cell) != FORMATS[name]:
-                    bad(f"{X}{R + start + i}: format {number_format(cell)!r}, want {FORMATS[name]!r}")
-                if name == "Wins":
-                    color = (cell or {}).get("userEnteredFormat", {}).get("textFormat", {}).get("foregroundColorStyle")
-                    if color != {"rgbColor": {}}:
-                        bad(f"{X}{R + start + i}: text color {color}, want black")
-        for row in (R + 57, R + 58):
-            if number_format(cells.get((row, ci))) is not None:
-                bad(f"{X}{row}: format {number_format(cells.get((row, ci)))!r}, want automatic")
-    return checked
+
+
+def check_column(cells, R, X, bad):
+    """Check the formulas, numbers and formats of one setup.
+
+    @param cells Cell map from load().
+    @param R Base row of the section.
+    @param X Column letter of the setup.
+    @param bad Function that records a problem message.
+    @returns The count of numbers checked.
+    """
+    def cell(offset):
+        return cells.get((R + offset, COLS.index(X)))
+
+    want_formulas = expected_formulas(R, X)
+    for off in range(TOTAL, BEST_ANNUAL + 1):
+        got, want = formula(cell(off)), want_formulas.get(off)
+        if got != want:
+            bad(f"{X}{R + off}: formula\n     want {want}\n     got  {got}")
+    for start, pattern in FORMATS.items():
+        for off in range(start, start + (len(TPS) if start in BLOCKS else 1)):
+            if number_format(cell(off)) != pattern:
+                bad(f"{X}{R + off}: format {number_format(cell(off))!r}, want {pattern or 'automatic'!r}")
+            color = text_format(cell(off)).get("foregroundColorStyle")
+            if color not in (None, {"rgbColor": {}}):
+                bad(f"{X}{R + off}: text color {color}, want black")
+    potentials = parse_list(entered(cell(LIST)))
+    if None in potentials:
+        bad(f"{X}{R + LIST}: a trade line has no number after maxTpR_Potential:")
+        return 0
+    # A formula reads a blank input as 0.
+    sl, months = result(cell(SL)) or 0, result(cell(MONTHS)) or 0
+    for off, value in ((SL, sl), (MONTHS, months)):
+        if not isinstance(value, (int, float)):
+            bad(f"{X}{R + off}: want a number, got {value!r}")
+            return 0
+    values = expected_values(potentials, sl, months)
+    for off, want in values.items():
+        got = result(cell(off))
+        if want is None:
+            same = got in (None, "")
+        else:
+            same = isinstance(got, (int, float)) and abs(got - want) < 1e-9
+        if not same:
+            bad(f"{X}{R + off}: the sheet has {got!r}, want {'a blank cell' if want is None else want}")
+    return len(values)
 
 
 def main(path):
@@ -265,20 +285,15 @@ def main(path):
     sheet, cells = load(path)
     problems = []
     print("grid:", sheet.get("properties", {}).get("gridProperties"))
-    bands = sorted((b["range"]["startRowIndex"] + 1, b["range"]["endRowIndex"],
-                    COLS[b["range"]["startColumnIndex"]], COLS[b["range"]["endColumnIndex"] - 1])
-                   for b in sheet.get("bandedRanges", []))
-    print("banded ranges:", ", ".join(f"{c1}{r1}:{c2}{r2}" for r1, r2, c1, c2 in bands))
-    bases = sorted(r - 60 for (r, c), cell in cells.items() if c == 3 and entered(cell) == "Indicator EP Array")
+    bases = sorted(r - LIST for (r, c), cell in cells.items() if c == 3 and entered(cell) == LABELS[LIST])
     print("sections (base rows):", bases)
-    if not bases:
-        problems.append("no 'Indicator EP Array' label in column D")
+    if TEMPLATE not in bases:
+        problems.append(f"no {LABELS[LIST]!r} label in D{TEMPLATE + LIST}, the template's list row")
     checked = 0
     for R in bases:
-        columns = ["E"] if R == 2 else ["E", "F", "G", "H"]
-        checked += check_section(cells, R, columns, problems.append)
-        noted = [off for off in range(61) if (cells.get((R + off, 3)) or {}).get("note")]
-        print(f"R={R}: notes on column D labels at offsets {noted}")
+        columns = "E" if R == TEMPLATE else "EFGH"
+        check_labels(cells, R, columns, problems.append)
+        checked += sum(check_column(cells, R, X, problems.append) for X in columns)
     print("numbers checked:", checked)
     print("problems:", len(problems))
     for p in problems[:100]:
