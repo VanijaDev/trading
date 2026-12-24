@@ -1,6 +1,6 @@
 # Backtesting
 
-Version 4, 2026-12-24. Each update raises the version: see "Versions of this guide" at the end.
+Version 5, 2026-12-24. Each update raises the version: see "Versions of this guide" at the end.
 
 You keep the EP Position backtest stats in the Google Sheet "Backtesting with AI", tab Sheet1. This folder explains the whole sheet and holds the scripts that changed and checked it.
 
@@ -160,7 +160,7 @@ The Indicator EP Array cell (row R+61) of each table column holds one setup's tr
 "ts: 1795964400000; o: 56,399; slBuffer: 300; sl: 55,699; slBufferUsed: 120; beR: 2; minTpR_Expected: 3; maxTpReached: 59,899; maxTpR_Potential: 5; reason: Bounce from MA50",
 ```
 
-The note on H3 in the sheet holds your required format example: three comment lines that start with `//` (Strategy, SL buffer and BE), followed by the records. The example has older names: TTF and LTF, now STF and TTF.
+The note on H3 in the sheet holds your required format example: three comment lines that start with `//` (Strategy, SL buffer and BE), followed by the records.
 
 | Field | Meaning, from the header of `ep_position.pine` |
 |---|---|
@@ -455,9 +455,17 @@ For a list with no losses, Profit Factor showed Wins × TP, which looks like a r
 
 You approved three fixes: `slBufferUsed` of one trade in E722 (0, now 280), `sl` of one trade in E328 and F328 (89,304, now 89,305), and the old field name `slUsed` in 14 lines of E133, F133, E263 and F263 and in the H3 note (now `slBufferUsed`). The formulas read none of these fields, so no stat changed.
 
+### 2026-12-24: the example in the H3 note
+
+You approved two fixes in the note: `sl` of the last trade (116,410, now 117,410) and the setup name in the Strategy line (TTF (2) + LTF, now STF (2) + TTF). The example now equals the list in E133. No formula reads the note, so no stat changed.
+
 ## Versions of this guide
 
 Each update raises the version number at the top of this file and adds an entry here. The commit of each version carries the git tag `backtesting-vN`, such as `backtesting-v1`.
+
+### Version 5, 2026-12-24
+
+Follows the fixes in the H3 note: the example has the current names, so the sentence about the older names is gone. `verify_sheet.py` and the snapshot stay the same.
 
 ### Version 4, 2026-12-24
 
