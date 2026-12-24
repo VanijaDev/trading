@@ -146,7 +146,7 @@ def expected_formulas(R, X):
         profit = f"$D{R + PROFIT_FACTOR + i}*{wins}"
         f[WINS + i] = head + POTENTIALS + f"SUMPRODUCT(--(potentials >= $D{R + WINS + i}))))"
         f[BE + i] = f"={at(TOTAL)}-{wins}-{at(LOSSES)}"
-        f[PROFIT_FACTOR + i] = f"=IFERROR(({profit})/({risk}), ({profit}))"
+        f[PROFIT_FACTOR + i] = f'=IFERROR(({profit})/({risk}), "")'
         f[NET + i] = f"=$D{R + NET + i}*{wins}-{risk}"
         f[EXPECTANCY + i] = f"=IFERROR({at(NET + i)}/{at(TOTAL)}, 0)"
     return f
@@ -192,7 +192,7 @@ def expected_values(potentials, sl, months):
         values[WINS + i] = w
         values[BE + i] = n - w - losses
         values[WIN_RATE + i] = w / n if n else 0
-        values[PROFIT_FACTOR + i] = tp * w / lost if lost else tp * w
+        values[PROFIT_FACTOR + i] = tp * w / lost if lost else None
         values[NET + i] = net[i]
         values[EXPECTANCY + i] = net[i] / n if n else 0
     return values

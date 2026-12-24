@@ -1,8 +1,8 @@
 # Backtesting
 
-Version 3, 2026-12-23. Each update raises the version: see "Versions of this guide" at the end.
+Version 4, 2026-12-24. Each update raises the version: see "Versions of this guide" at the end.
 
-You keep the EP Position backtest stats in the Google Sheet "Trading backtesting tmp", tab Sheet1. This folder explains the whole sheet and holds the scripts that changed and checked it.
+You keep the EP Position backtest stats in the Google Sheet "Backtesting with AI", tab Sheet1. This folder explains the whole sheet and holds the scripts that changed and checked it.
 
 | File | Contents |
 |---|---|
@@ -13,11 +13,12 @@ You keep the EP Position backtest stats in the Google Sheet "Trading backtesting
 
 ## How you use the sheet
 
-1. Log each trade with the EP Position indicator in TradingView (`indicators/entry_points/ep_position/ep_position.pine`). Its header explains how to make a record.
-2. Paste a setup's records into that setup's Indicator EP Array cell, one trade per line.
-3. Fill in the inputs: the STF line in column D, Num of Months, SL (in R) and BE (in R). The inputs and the list have a blue fill.
-4. Read the stats. Formulas count them for each TP from 3R to 6R, in half steps.
-5. Compare setups tested over the same months by their Best Net Profit (R), and setups tested over a different number of months by their Best Net Profit Annually (R).
+1. Open the chart of Coinbase BTCUSD, the spot pair, in TradingView. The prices in your lists come from it, and you decided on 2026-12-24 to use it for new trades too.
+2. Log each trade with the EP Position indicator (`indicators/entry_points/ep_position/ep_position.pine`). Its header explains how to make a record.
+3. Paste a setup's records into that setup's Indicator EP Array cell, one trade per line.
+4. Fill in the inputs: the STF line in column D, Num of Months, SL (in R) and BE (in R). The inputs and the list have a blue fill.
+5. Read the stats. Formulas count them for each TP from 3R to 6R, in half steps.
+6. Compare setups tested over the same months by their Best Net Profit (R), and setups tested over a different number of months by their Best Net Profit Annually (R).
 
 Column H of the sheet, "How to use", holds your own instructions:
 
@@ -36,7 +37,7 @@ H3, H4 and H5 form the color key: the text in each of them explains the fill it 
 
 Row 1 holds the headers Pair (A1), Timeframe (B1), Buffer, $ (C1), Details (G1), How to use (H1) and Questions (I1).
 
-- A:C: the title cells over each table's base row name the pair, the timeframe and the SL buffer in dollars. A table with an empty title cell shares the value of the table before it.
+- A:C: the titles above the tables. "Title rows and row groups" explains them.
 - G2:G3, Details: "BE: 2R" and "min TP: 3R".
 - H2:H5, How to use: your instructions and the color key, quoted in "How you use the sheet".
 - I, Questions: your open questions.
@@ -51,17 +52,17 @@ Each section starts at a base row R, the row with "STF: N; BE: 2R; min TP: 3R" i
 |---|---|---|---|---|---|
 | 2 | Template | | | | E63 |
 | 72 | BTC / USD | 1D | $1,000 | 2 | E133:H133 |
-| 135 | BTC / USD | 1D | $1,000 | 1 | E196:H196 |
-| 201 | BTC / USD | 1D | $500 | 2 | E262:H262 |
-| 264 | BTC / USD | 1D | $500 | 1 | E325:H325 |
-| 330 | BTC / USD | 4h | $500 | 2 | E391:H391 |
-| 395 | BTC / USD | 4h | $500 | 1 | E456:H456 |
-| 459 | BTC / USD | 4h | $300 | 2 | E520:H520 |
-| 523 | BTC / USD | 4h | $300 | 1 | E584:H584 |
-| 590 | BTC / USD | 1h | $300 | 2 | E651:H651 |
-| 655 | BTC / USD | 1h | $300 | 1 | E716:H716 |
-| 719 | BTC / USD | 1h | $200 | 2 | E780:H780 |
-| 783 | BTC / USD | 1h | $200 | 1 | E844:H844 |
+| 137 | BTC / USD | 1D | $1,000 | 1 | E198:H198 |
+| 202 | BTC / USD | 1D | $500 | 2 | E263:H263 |
+| 267 | BTC / USD | 1D | $500 | 1 | E328:H328 |
+| 334 | BTC / USD | 4h | $500 | 2 | E395:H395 |
+| 399 | BTC / USD | 4h | $500 | 1 | E460:H460 |
+| 464 | BTC / USD | 4h | $300 | 2 | E525:H525 |
+| 529 | BTC / USD | 4h | $300 | 1 | E590:H590 |
+| 596 | BTC / USD | 1h | $300 | 2 | E657:H657 |
+| 661 | BTC / USD | 1h | $300 | 1 | E722:H722 |
+| 726 | BTC / USD | 1h | $200 | 2 | E787:H787 |
+| 791 | BTC / USD | 1h | $200 | 1 | E852:H852 |
 
 Row R+1 (Metric) names the setups. N is the STF number in the table's base row:
 
@@ -74,7 +75,28 @@ Row R+1 (Metric) names the setups. N is the STF number in the table's base row:
 
 The 1h tables name only the setups in E and F. Their columns G and H hold formulas, but no setup name and no list. The template names its setup "STF (conf_bars_count) + TTF".
 
-On 2026-12-23 the 1D and 4h tables used Num of Months 24, and the 1h tables used 4. All 12 tables used SL (in R) 1 and BE (in R) 2.
+On 2026-12-24 the 1D and 4h tables used Num of Months 24, and the 1h tables used 4. All 12 tables used SL (in R) 1 and BE (in R) 2.
+
+### Title rows and row groups
+
+The titles name the pair in column A, the timeframe in column B and the SL buffer in column C. Each table has its own SL buffer title, two rows above its base row. A pair or timeframe title covers the tables under it, down to the next title in its column. One blank row separates each title row or table from the next.
+
+You grouped the rows under the titles on three levels:
+
+| Level | Title row | Rows in the group |
+|---|---|---|
+| Pair | 66: BTC / USD | 67 to 852 |
+| Timeframe | 68: 1D | 69 to 328 |
+| Timeframe | 330: 4h | 331 to 590 |
+| Timeframe | 592: 1h | 593 to 852 |
+| SL buffer | 70: 1D, $1,000 | 71 to 198 |
+| SL buffer | 200: 1D, $500 | 201 to 328 |
+| SL buffer | 332: 4h, $500 | 333 to 460 |
+| SL buffer | 462: 4h, $300 | 463 to 590 |
+| SL buffer | 594: 1h, $300 | 595 to 722 |
+| SL buffer | 724: 1h, $200 | 725 to 852 |
+
+Each SL buffer group holds two tables: STF 2, then STF 1 with its own title row. A group's title row stands above the group, so you still see that title after you collapse the group.
 
 ### Rows in each section
 
@@ -121,8 +143,8 @@ The color key in H3:H5 gives three fills a meaning:
 | Fill | Key | Cells |
 |---|---|---|
 | Blue, #c9daf8 | H3: input values | In each section: the STF line (D, row R), and each setup's Num of Months, SL (in R) and BE (in R) (R+2 to R+4) and Indicator EP Array (R+61) |
-| Yellow, #ffe599 | H4: the most important stats | In each section: Best maxTpR_Potential (R+57), Best Net Profit (R) (R+58) and Best Net Profit Annually (R) (R+59), the label and each setup's value |
-| Green, #00ff00 | H5: the best setup for the pair, timeframe and SL buffer | A setup name in row R+1. On 2026-12-23 no setup name has it |
+| Yellow, #fff2cc | H4: the most important stats | In each section: Max number of consecutive losses (R+7), Avg Trades/Month (R+8), Best maxTpR_Potential (R+57), Best Net Profit (R) (R+58) and Best Net Profit Annually (R) (R+59), the label and each setup's value |
+| Green, #00ff00 | H5: the best setup for the pair, timeframe and SL buffer | A setup name in row R+1. On 2026-12-24 no setup name has it |
 
 The Metric row (R+1) has a dark green fill, #38761d, with bold white text. In the rows under it, the cells without a blue or yellow fill alternate: white at even offsets from R (R+2, R+4 and so on), and light grey, #f3f3f3, at odd offsets (R+3, R+5 and so on).
 
@@ -138,7 +160,7 @@ The Indicator EP Array cell (row R+61) of each table column holds one setup's tr
 "ts: 1795964400000; o: 56,399; slBuffer: 300; sl: 55,699; slBufferUsed: 120; beR: 2; minTpR_Expected: 3; maxTpReached: 59,899; maxTpR_Potential: 5; reason: Bounce from MA50",
 ```
 
-The note on H3 in the sheet holds your required format example: three comment lines that start with `//` (Strategy, SL buffer and BE), followed by the records. The example has older names: TTF and LTF, now STF and TTF, and `slUsed`, now `slBufferUsed`.
+The note on H3 in the sheet holds your required format example: three comment lines that start with `//` (Strategy, SL buffer and BE), followed by the records. The example has older names: TTF and LTF, now STF and TTF.
 
 | Field | Meaning, from the header of `ep_position.pine` |
 |---|---|
@@ -223,11 +245,12 @@ Example: 3R: 2 ÷ 6 = 33.33%
 
 ```text
 (Wins × TP) ÷ (Losses × SL), per TP. Above 1 = profitable.
+Blank when there are no losses.
 
 Example: 3R: (2 × 3) ÷ (2 × 1) = 3.00
 ```
 
-For a list with no losses, the formula returns Wins × TP.
+A list with no trades has no losses, so its cells stay blank too.
 
 ### Net Profit (R), R+42 to R+48
 
@@ -326,7 +349,7 @@ The other rows take one TP row of each block, so the row in E20 pairs with E12, 
 | Avg Trades/Month | E10 | `=IFERROR(E7/E4, 0)` | |
 | BE | E20 | `=E7-E12-E8` | E21:E26 use E13:E18 |
 | Win Rate | E28 | `=ARRAYFORMULA(IFERROR(E12:E18/E7, 0))` | Fills E28:E34 |
-| Profit Factor | E36 | `=IFERROR(($D36*E12)/(E8*E5), ($D36*E12))` | E37:E42 use $D37:$D42 and E13:E18 |
+| Profit Factor | E36 | `=IFERROR(($D36*E12)/(E8*E5), "")` | E37:E42 use $D37:$D42 and E13:E18 |
 | Net Profit | E44 | `=$D44*E12-E8*E5` | E45:E50 use $D45:$D50 and E13:E18 |
 | Expectancy | E52 | `=IFERROR(E44/E7, 0)` | E53:E58 use E45:E50 |
 | Best maxTpR_Potential | E59 | `=IF(E7=0,"",INDEX($D44:$D50,MATCH(MAX(E44:E50),E44:E50,0)))` | |
@@ -346,10 +369,12 @@ Each formula uses relative row references, with `$D` to fix the TP column. That 
 
 ### Add a table
 
-1. Copy a whole table, from its title rows down to its Indicator EP Array row.
-2. Paste it under the last table.
-3. Replace the STF line, the setup names, the inputs and the list. The colors come with the copy.
-4. Run the steps in "Check the sheet". `verify_sheet.py` finds the new table by its "Indicator EP Array" label, as long as the table keeps its rows in the same order.
+1. For a new pair or timeframe, type its title in column A or B, in a row of its own under the last table. Leave one blank row above it.
+2. Copy a whole table, from its SL buffer title row down to its Indicator EP Array row.
+3. Paste it under the last row with text. Leave one blank row between them.
+4. Replace the SL buffer title, the STF line, the setup names, the inputs and the list. The colors come with the copy.
+5. Group the new rows on the levels listed in "Title rows and row groups".
+6. Run the steps in "Check the sheet". `verify_sheet.py` finds the new table by its "Indicator EP Array" label, as long as the table keeps its rows in the same order.
 
 ### Add a TP value
 
@@ -386,7 +411,7 @@ Rows pasted into a spreadsheet of another account lose their colors. Copy the wh
 2. Run `python3 -I backtesting/scripts/verify_sheet.py <file>`.
 3. Look for `problems: 0`. Each problem line names a cell and what the script found wrong there.
 
-On 2026-12-23 the script checked 2,401 numbers: 49 rows in each of the 49 columns. It doesn't check the cell colors.
+On 2026-12-24 the script checked 2,401 numbers: 49 rows in each of the 49 columns. It doesn't check the cell colors, the title rows or the row groups.
 
 ## Sheet history
 
@@ -416,9 +441,27 @@ Rows you copied into another spreadsheet came without their colors. The white an
 
 A copy into another tab of the same spreadsheet keeps the colors. A paste into a spreadsheet of another Google account still loses them: see "Copy the sheet to another Google account".
 
+### 2026-12-24: titles, row groups and yellow rows
+
+You renamed the file from "Trading backtesting tmp" to "Backtesting with AI". You gave the two 1D tables without an SL buffer title their own (C135 and C265), put one blank row between each title row or table and the next, and grouped the rows by pair, timeframe and SL buffer. Sheet1 grew from 1,432 to 1,440 rows, and the 11 tables under the first one moved down by 1 to 8 rows.
+
+You also gave Max number of consecutive losses and Avg Trades/Month the yellow fill, and changed the yellow from #ffe599 to #fff2cc.
+
+### 2026-12-24: Profit Factor without losses
+
+For a list with no losses, Profit Factor showed Wins × TP, which looks like a ratio and isn't one. You chose a blank cell. One batch of 26 requests changed the formula in the template and all 12 tables (343 cells) and the note on the 13 Profit Factor labels. 175 cells went blank, 56 of them in lists that hold trades.
+
+### 2026-12-24: three typos in the lists
+
+You approved three fixes: `slBufferUsed` of one trade in E722 (0, now 280), `sl` of one trade in E328 and F328 (89,304, now 89,305), and the old field name `slUsed` in 14 lines of E133, F133, E263 and F263 and in the H3 note (now `slBufferUsed`). The formulas read none of these fields, so no stat changed.
+
 ## Versions of this guide
 
 Each update raises the version number at the top of this file and adds an entry here. The commit of each version carries the git tag `backtesting-vN`, such as `backtesting-v1`.
+
+### Version 4, 2026-12-24
+
+Matches the sheet of 2026-12-24: its new name, the title rows and row groups, the moved tables, the five yellow rows, and the blank Profit Factor for a list with no losses. Adds the chart your prices come from, Coinbase BTCUSD. `verify_sheet.py` expects the new Profit Factor formula. The snapshot stays the one of 2026-12-18.
 
 ### Version 3, 2026-12-23
 
