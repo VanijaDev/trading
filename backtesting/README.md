@@ -1,15 +1,15 @@
 # Backtesting
 
-Version 6, 2026-12-28. Each update raises the version: see "Versions of this guide" at the end.
+Version 7, 2026-12-29. Each update raises the version: see "Versions of this guide" at the end.
 
-You keep the EP Position backtest stats in the Google Sheet "Backtesting with AI", tab Sheet1. This folder explains the whole sheet and holds the scripts that changed and checked it.
+You keep the EP Position backtest stats in the Google Sheet "Backtesting with AI", tab MA50. This folder explains the whole tab and holds the scripts that changed and checked it.
 
 | File | Contents |
 |---|---|
 | `README.md` | The sheet explained: structure, inputs, cell colors, trade list format, metrics, formulas, and how to change and check it |
 | `scripts/verify_sheet.py` | Recounts each stat from the lists, and checks the labels, notes, formulas and number formats |
 | `scripts/build_half_tp_batch.py` | Builds the batch that added TP 3.5, 4.5 and 5.5 on 2026-12-18 |
-| `snapshots/sheet1_2026-12-18.csv` | The values Sheet1 showed on 2026-12-18 at 12:10 (UTC−6): every list, input and stat of the template and the six tables it held then, in the old row layout |
+| `snapshots/sheet1_2026-12-18.csv` | The values the tab, then named Sheet1, showed on 2026-12-18 at 12:10 (UTC−6): every list, input and stat of the template and the six tables it held then, in the old row layout |
 
 ## How you use the sheet
 
@@ -17,7 +17,7 @@ You keep the EP Position backtest stats in the Google Sheet "Backtesting with AI
 2. Log each trade with the EP Position indicator (`indicators/entry_points/ep_position/ep_position.pine`). Its header explains how to make a record.
 3. Paste a setup's records into that setup's Indicator EP Array cell, one trade per line.
 4. Fill in the inputs: the STF line in column D, Num of Months, SL (in R) and BE (in R). The inputs and the list have a blue fill.
-5. Read the stats. Formulas count them for each TP from 3R to 6R, in half steps.
+5. Read the stats. Formulas count them for each TP from 2R to 6R, in half steps.
 6. Compare setups tested over the same months by their Best Net Profit (R), and setups tested over a different number of months by their Best Net Profit Annually (R).
 
 Column H of the sheet, "How to use", holds your own instructions:
@@ -35,34 +35,35 @@ H3, H4 and H5 form the color key: the text in each of them explains the fill it 
 
 ### Header row and side columns
 
-Row 1 holds the headers Pair (A1), Timeframe (B1), Buffer, $ (C1), Details (G1), How to use (H1) and Questions (I1).
+Row 1 holds the headers Pair (A1), Timeframe (B1), Buffer, $ (C1), Details (G1), How to use (H1), Questions (I1) and Notes (J1).
 
 - A:C: the titles above the tables. "Title rows and row groups" explains them.
 - G2:G3, Details: "BE: 2R" and "min TP: 3R".
 - H2:H5, How to use: your instructions and the color key, quoted in "How you use the sheet".
 - I, Questions: your open questions.
+- J, Notes: your remarks on the tests.
 
 ### Tables
 
-Sheet1 holds a template and 12 tables. The template uses column E. Each table has room for four setups, one per column in E:H.
+MA50 holds a template and 12 tables. The template uses column E. Each table has room for four setups, one per column in E:H.
 
 Each section starts at a base row R, the row with "STF: N; BE: 2R; min TP: 3R" in column D. The template's base row reads "STF: _; BE: _R; min TP: _R".
 
 | Base row R | Pair | Timeframe | SL buffer | STF | List cells |
 |---|---|---|---|---|---|
-| 2 | Template | | | | E63 |
-| 72 | BTC / USD | 1D | $1,000 | 2 | E133:H133 |
-| 137 | BTC / USD | 1D | $1,000 | 1 | E198:H198 |
-| 202 | BTC / USD | 1D | $500 | 2 | E263:H263 |
-| 267 | BTC / USD | 1D | $500 | 1 | E328:H328 |
-| 334 | BTC / USD | 4h | $500 | 2 | E395:H395 |
-| 399 | BTC / USD | 4h | $500 | 1 | E460:H460 |
-| 464 | BTC / USD | 4h | $300 | 2 | E525:H525 |
-| 529 | BTC / USD | 4h | $300 | 1 | E590:H590 |
-| 596 | BTC / USD | 1h | $300 | 2 | E657:H657 |
-| 661 | BTC / USD | 1h | $300 | 1 | E722:H722 |
-| 726 | BTC / USD | 1h | $200 | 2 | E787:H787 |
-| 791 | BTC / USD | 1h | $200 | 1 | E852:H852 |
+| 2 | Template | | | | E75 |
+| 84 | BTC / USD | 1D | $1,000 | 2 | E157:H157 |
+| 161 | BTC / USD | 1D | $1,000 | 1 | E234:H234 |
+| 238 | BTC / USD | 1D | $500 | 2 | E311:H311 |
+| 315 | BTC / USD | 1D | $500 | 1 | E388:H388 |
+| 394 | BTC / USD | 4h | $500 | 2 | E467:H467 |
+| 471 | BTC / USD | 4h | $500 | 1 | E544:H544 |
+| 548 | BTC / USD | 4h | $300 | 2 | E621:H621 |
+| 625 | BTC / USD | 4h | $300 | 1 | E698:H698 |
+| 704 | BTC / USD | 1h | $300 | 2 | E777:H777 |
+| 781 | BTC / USD | 1h | $300 | 1 | E854:H854 |
+| 858 | BTC / USD | 1h | $200 | 2 | E931:H931 |
+| 935 | BTC / USD | 1h | $200 | 1 | E1008:H1008 |
 
 Row R+1 (Metric) names the setups. N is the STF number in the table's base row:
 
@@ -75,7 +76,7 @@ Row R+1 (Metric) names the setups. N is the STF number in the table's base row:
 
 The 1h tables name only the setups in E and F. Their columns G and H hold formulas, but no setup name and no list. The template names its setup "STF (conf_bars_count) + TTF".
 
-On 2026-12-24 the 1D and 4h tables used Num of Months 24, and the 1h tables used 4. All 12 tables used SL (in R) 1 and BE (in R) 2.
+On 2026-12-29 the 1D and 4h tables used Num of Months 24, and the 1h tables used 4. All 12 tables used SL (in R) 1 and BE (in R) 2.
 
 ### Title rows and row groups
 
@@ -85,16 +86,16 @@ You grouped the rows under the titles on three levels:
 
 | Level | Title row | Rows in the group |
 |---|---|---|
-| Pair | 66: BTC / USD | 67 to 852 |
-| Timeframe | 68: 1D | 69 to 328 |
-| Timeframe | 330: 4h | 331 to 590 |
-| Timeframe | 592: 1h | 593 to 852 |
-| SL buffer | 70: 1D, $1,000 | 71 to 198 |
-| SL buffer | 200: 1D, $500 | 201 to 328 |
-| SL buffer | 332: 4h, $500 | 333 to 460 |
-| SL buffer | 462: 4h, $300 | 463 to 590 |
-| SL buffer | 594: 1h, $300 | 595 to 722 |
-| SL buffer | 724: 1h, $200 | 725 to 852 |
+| Pair | 78: BTC / USD | 79 to 1008 |
+| Timeframe | 80: 1D | 81 to 388 |
+| Timeframe | 390: 4h | 391 to 698 |
+| Timeframe | 700: 1h | 701 to 1008 |
+| SL buffer | 82: 1D, $1,000 | 83 to 234 |
+| SL buffer | 236: 1D, $500 | 237 to 388 |
+| SL buffer | 392: 4h, $500 | 393 to 544 |
+| SL buffer | 546: 4h, $300 | 547 to 698 |
+| SL buffer | 702: 1h, $300 | 703 to 854 |
+| SL buffer | 856: 1h, $200 | 857 to 1008 |
 
 Each SL buffer group holds two tables: STF 2, then STF 1 with its own title row. A group's title row stands above the group, so you still see that title after you collapse the group.
 
@@ -110,19 +111,19 @@ Each SL buffer group holds two tables: STF 2, then STF 1 with its own title row.
 | R+6 | 8 | Losses | Formula |
 | R+7 | 9 | Max number of consecutive losses | Formula |
 | R+8 | 10 | Avg Trades/Month | Formula |
-| R+9 to R+16 | 11 to 18 | Wins (maxTpR_Potential ≥ TP) | Header and one formula row per TP |
-| R+17 to R+24 | 19 to 26 | BE | Header and one formula row per TP |
-| R+25 to R+32 | 27 to 34 | Win Rate | Header and one ARRAYFORMULA that fills the TP rows |
-| R+33 to R+40 | 35 to 42 | Profit Factor | Header and one formula row per TP |
-| R+41 to R+48 | 43 to 50 | Net Profit (R) | Header and one formula row per TP |
-| R+49 to R+56 | 51 to 58 | Expectancy (R per trade) | Header and one formula row per TP |
-| R+57 | 59 | Best maxTpR_Potential | Formula |
-| R+58 | 60 | Best Net Profit (R) | Formula |
-| R+59 | 61 | Best Net Profit Annually (R) | Formula |
-| R+60 | 62 | Misc details | Input |
-| R+61 | 63 | Indicator EP Array | The trade list |
+| R+9 to R+18 | 11 to 20 | Wins (maxTpR_Potential ≥ TP) | Header and one formula row per TP |
+| R+19 to R+28 | 21 to 30 | BE | Header and one formula row per TP |
+| R+29 to R+38 | 31 to 40 | Win Rate | Header and one ARRAYFORMULA that fills the TP rows |
+| R+39 to R+48 | 41 to 50 | Profit Factor | Header and one formula row per TP |
+| R+49 to R+58 | 51 to 60 | Net Profit (R) | Header and one formula row per TP |
+| R+59 to R+68 | 61 to 70 | Expectancy (R per trade) | Header and one formula row per TP |
+| R+69 | 71 | Best maxTpR_Potential | Formula |
+| R+70 | 72 | Best Net Profit (R) | Formula |
+| R+71 | 73 | Best Net Profit Annually (R) | Formula |
+| R+72 | 74 | Misc details | Input |
+| R+73 | 75 | Indicator EP Array | The trade list |
 
-Each TP block lists the TP values 3, 3.5, 4, 4.5, 5, 5.5 and 6 in column D.
+Each TP block lists the TP values 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5 and 6 in column D.
 
 ### Inputs
 
@@ -132,9 +133,9 @@ Each TP block lists the TP values 3, 3.5, 4, 4.5, 5, 5.5 and 6 in column D.
 | R+1 | Setup names | None |
 | R+2 | Num of Months | Avg Trades/Month and Best Net Profit Annually (R) |
 | R+3 | SL (in R) | Profit Factor and Net Profit, and through Net Profit, Expectancy and the three Best rows |
-| R+4 | BE (in R) | None |
-| R+60 | Misc details | None |
-| R+61 | Indicator EP Array | Each stat |
+| R+4 | BE (in R) | None: they read each trade's BE from the beR in its record |
+| R+72 | Misc details | None |
+| R+73 | Indicator EP Array | Each stat |
 
 ### Cell colors
 
@@ -142,19 +143,19 @@ The color key in H3:H5 gives three fills a meaning:
 
 | Fill | Key | Cells |
 |---|---|---|
-| Blue, #c9daf8 | H3: input values | In each section: the STF line (D, row R), and each setup's Num of Months, SL (in R) and BE (in R) (R+2 to R+4) and Indicator EP Array (R+61) |
-| Yellow, #fff2cc | H4: the most important stats | In each section: Max number of consecutive losses (R+7), Avg Trades/Month (R+8), Best maxTpR_Potential (R+57), Best Net Profit (R) (R+58) and Best Net Profit Annually (R) (R+59), the label and each setup's value |
-| Green, #00ff00 | H5: the best setup for the pair, timeframe and SL buffer | A setup name in row R+1. On 2026-12-24 no setup name has it |
+| Blue, #c9daf8 | H3: input values | In each section: the STF line (D, row R), and each setup's Num of Months, SL (in R) and BE (in R) (R+2 to R+4) and Indicator EP Array (R+73) |
+| Yellow, #fff2cc | H4: the most important stats | In each section: Max number of consecutive losses (R+7), Avg Trades/Month (R+8), Best maxTpR_Potential (R+69), Best Net Profit (R) (R+70) and Best Net Profit Annually (R) (R+71), the label and each setup's value |
+| Green, #00ff00 | H5: the best setup for the pair, timeframe and SL buffer | A setup name in row R+1. On 2026-12-29 no setup name has it |
 
 The Metric row (R+1) has a dark green fill, #38761d, with bold white text. In the rows under it, the cells without a blue or yellow fill alternate: white at even offsets from R (R+2, R+4 and so on), and light grey, #f3f3f3, at odd offsets (R+3, R+5 and so on).
 
-F3:F63, next to the template, has a pink fill, #f4cccc, and no text.
+F3:F75, next to the template, has a pink fill, #f4cccc, and no text.
 
 Each color is the cell's own fill, so a copy of the rows inside this spreadsheet carries it. After you insert a row, set the fills by hand where the white and grey rows no longer alternate.
 
 ## The trade list
 
-The Indicator EP Array cell (row R+61) of each table column holds one setup's trades, one line per trade, as the note on that label says. Each trade line is a record in the EP Position format. This record comes from the example in the header of `ep_position.pine`:
+The Indicator EP Array cell (row R+73) of each table column holds one setup's trades, one line per trade, as the note on that label says. Each trade line is a record in the EP Position format. This record comes from the example in the header of `ep_position.pine`:
 
 ```text
 "ts: 1795964400000; o: 56,399; slBuffer: 300; sl: 55,699; slBufferUsed: 120; beR: 2; minTpR_Expected: 3; maxTpReached: 59,899; maxTpR_Potential: 5; reason: Bounce from MA50",
@@ -171,18 +172,33 @@ The note on H3 in the sheet holds your required format example: three comment li
 | slBufferUsed | How much of the SL buffer the price used, 0 if none |
 | beR | BE in R |
 | minTpR_Expected | The least profit you expect to close at, in R |
-| maxTpReached | The furthest price the trade reached before it hit BE, or 0 for a losing trade |
-| maxTpR_Potential | Max TP in R that the trade would reach before it hit BE, or 0 for a losing trade |
+| maxTpReached | The furthest price the trade reached before it hit BE. For a losing trade, the furthest price toward profit before it hit the SL, or 0 |
+| maxTpR_Potential | Max TP in R the trade could reach: maxTpReached in R, such as 4.25. 0 when maxTpReached is 0 |
 | reason | Why you entered |
 
-You take maxTpReached as the furthest price before the trade came back to BE. For an extremely big move, you may take the price where the move paused, so a maxTpReached short of the furthest price isn't a mistake.
+You take maxTpReached as the furthest price before the trade came back to entry. For an extremely big move, you may take the price where the move paused, so a maxTpReached short of the furthest price isn't a mistake.
 
-The formulas read two of these fields:
+For a losing trade, you take the furthest price toward profit after price first hits o and before it hits the SL. A further price from earlier in the entry candle doesn't count. A trade that never went into profit gets 0.
+
+The formulas read three of these fields:
 
 - A line counts as a trade when it starts with `"ts:`, after any spaces. Lines that start with `//` and lines that hold `""` don't count, and an empty list gives 0 in each count.
-- A trade's result is the number after `maxTpR_Potential:`. The indicator's table shows the number with up to two decimals (`formatMaxTpRPotential` in `ep_position.pine`), and you type it into the record.
+- `maxTpR_Potential:` holds how far the trade went toward profit, in R. The indicator's table shows the number with up to two decimals (`formatMaxTpRPotential` in `ep_position.pine`), and you type it into the record.
+- `beR:` holds the trade's own BE. A trade reaches BE at beR × 1R from o, and closes at entry if price comes back to o after that. One list can hold trades with different BEs.
 
-A trade line with no number after `maxTpR_Potential:`, such as `maxTpR_Potential: __`, makes Losses, Max number of consecutive losses and Wins show `#N/A`. A broken line can't skew the counts that way.
+Each TP row compares maxTpR_Potential with its TP and with beR:
+
+| maxTpR_Potential | Result at that TP | R |
+|---|---|---|
+| The TP or more | Win | + TP |
+| Under the TP, and beR or more | BE, closed at entry | 0 |
+| Under the TP and under beR | Loss | − SL (in R) |
+
+At a TP equal to beR, such as 2R with beR 2, a trade wins or loses, and the BE row shows 0.
+
+A trade line with no number after `maxTpR_Potential:`, such as `maxTpR_Potential: __`, makes Losses, Max number of consecutive losses, Wins, BE, Net Profit and the three Best rows show `#N/A`. With no number after `beR:`, all of these but Wins show it.
+
+The other stats hide the error. In both cases, Profit Factor stays blank and Expectancy shows 0.00. With no maxTpR_Potential, Win Rate shows 0.00%. So when you see `#N/A` in a setup, fix its list first. Once the `#N/A` is gone, read its stats.
 
 ## Metrics
 
@@ -194,17 +210,23 @@ No note. The count of trade lines in the list.
 
 ### Losses (R+6)
 
-No note. The count of trades with maxTpR_Potential 0.
+```text
+Trades that hit the SL before BE: maxTpR_Potential under beR, 0 included.
+
+Example: beR 2, maxTpR_Potential 2.9, 0, 2.2, 3.7, 45, 1.4 → 2
+```
+
+The number holds for each TP at or over beR. At a smaller TP, a trade that reached it counts as a win, even if it hit the SL later. So Profit Factor and Net Profit count the losses per TP: Total Trades − Wins − BE.
 
 ### Max number of consecutive losses (R+7)
 
 ```text
-Longest run of losses in a row. A BE trade breaks the run. Same for every TP.
+Longest run of losses in a row. A BE trade breaks the run. Same for every TP at or over beR.
 
 Example: L, L, BE, L = 2
 ```
 
-The formula counts runs in list order. Any trade with maxTpR_Potential over 0 ends a run.
+The formula counts runs in list order. A trade with maxTpR_Potential at its beR or over it ends a run.
 
 ### Avg Trades/Month (R+8)
 
@@ -214,26 +236,26 @@ Total Trades ÷ Num of Months.
 Example: 6 ÷ 24 = 0.25
 ```
 
-### Wins (maxTpR_Potential ≥ TP), R+10 to R+16
+### Wins (maxTpR_Potential ≥ TP), R+10 to R+18
 
 ```text
 Trades whose maxTpR_Potential reached the TP. Count per TP.
 
 Example:
-maxTpR_Potential 2.9, 0, 2.2, 3.7, 45, 0
+maxTpR_Potential 2.9, 0, 2.2, 3.7, 45, 1.4
 
 → 3R: 2 · 4R: 1
 ```
 
-### BE, R+18 to R+24
+### BE, R+20 to R+28
 
 ```text
-Trades that reached BE but not the TP, closed at entry (0R). Total − Wins − Losses.
+Trades that reached BE but not the TP, closed at entry (0R): maxTpR_Potential at or over beR and under the TP. 0 for a TP at BE or under it.
 
-Example: 3R: 6 − 2 − 2 = 2 · 4R: 6 − 1 − 2 = 3
+Example: beR 2, maxTpR_Potential 2.9, 0, 2.2, 3.7, 45, 1.4 → 3R: 2 · 4R: 3
 ```
 
-### Win Rate, R+26 to R+32
+### Win Rate, R+30 to R+38
 
 ```text
 Wins ÷ Total Trades, per TP.
@@ -241,10 +263,11 @@ Wins ÷ Total Trades, per TP.
 Example: 3R: 2 ÷ 6 = 33.33%
 ```
 
-### Profit Factor, R+34 to R+40
+### Profit Factor, R+40 to R+48
 
 ```text
 (Wins × TP) ÷ (Losses × SL), per TP. Above 1 = profitable.
+Losses = Total Trades − Wins − BE of the same TP.
 Blank when there are no losses.
 
 Example: 3R: (2 × 3) ÷ (2 × 1) = 3.00
@@ -252,15 +275,16 @@ Example: 3R: (2 × 3) ÷ (2 × 1) = 3.00
 
 A list with no trades has no losses, so its cells stay blank too.
 
-### Net Profit (R), R+42 to R+48
+### Net Profit (R), R+50 to R+58
 
 ```text
 Total R the trade list earned: Wins × TP − Losses × SL, per TP.
+Losses = Total Trades − Wins − BE of the same TP.
 
 Example: 3R: 2 × 3 − 2 × 1 = +4R
 ```
 
-### Expectancy (R per trade), R+50 to R+56
+### Expectancy (R per trade), R+60 to R+68
 
 ```text
 Average R per trade: Net Profit ÷ Total Trades. > 0 = edge.
@@ -276,7 +300,7 @@ Reference:
 Valid only after 30–100 trades
 ```
 
-### Best maxTpR_Potential (R+57)
+### Best maxTpR_Potential (R+69)
 
 ```text
 TP with the highest Net Profit. On a tie, the smaller TP.
@@ -290,7 +314,7 @@ Example:
 
 MATCH returns the first maximum, and the TPs run in ascending order, so a tie goes to the smaller TP. The cell stays blank for a list with no trades.
 
-### Best Net Profit (R), R+58
+### Best Net Profit (R), R+70
 
 ```text
 Highest Net Profit across the TPs. Compare setups tested over the same months with it.
@@ -300,7 +324,7 @@ Example: lowerTF Pattern +4R vs + RSI +7R → + RSI earns more
 
 The cell stays blank for a list with no trades.
 
-### Best Net Profit Annually (R), R+59
+### Best Net Profit Annually (R), R+71
 
 ```text
 Best Net Profit (R) for 12 months: Best Net Profit (R) ÷ Num of Months × 12. Compare setups tested over a different number of months with it.
@@ -319,42 +343,49 @@ The template's formulas in column E, as the sheet holds them. Each table holds t
 Total Trades, E7:
 
 ```
-=LET(lines, TOCOL(SPLIT(E63, CHAR(10))), records, FILTER(lines, REGEXMATCH(lines & "", "^\s*""ts:")), IFERROR(ROWS(records), 0))
+=LET(lines, TOCOL(SPLIT(E75, CHAR(10))), records, FILTER(lines, REGEXMATCH(lines & "", "^\s*""ts:")), IFERROR(ROWS(records), 0))
 ```
 
 Losses, E8:
 
 ```
-=LET(lines, TOCOL(SPLIT(E63, CHAR(10))), records, FILTER(lines, REGEXMATCH(lines & "", "^\s*""ts:")), potentials, ARRAYFORMULA(VALUE(REGEXEXTRACT(records, "maxTpR_Potential:\s*([0-9.]+)"))), IF(ISERROR(ROWS(records)), 0, SUMPRODUCT(--(potentials = 0))))
+=LET(lines, TOCOL(SPLIT(E75, CHAR(10))), records, FILTER(lines, REGEXMATCH(lines & "", "^\s*""ts:")), potentials, ARRAYFORMULA(VALUE(REGEXEXTRACT(records, "maxTpR_Potential:\s*([0-9.]+)"))), breakEvens, ARRAYFORMULA(VALUE(REGEXEXTRACT(records, ";\s*beR\s*:\s*([0-9.]+)"))), IF(ISERROR(ROWS(records)), 0, SUMPRODUCT(--(potentials < breakEvens))))
 ```
 
 Max number of consecutive losses, E9:
 
 ```
-=LET(lines, TOCOL(SPLIT(E63, CHAR(10))), records, FILTER(lines, REGEXMATCH(lines & "", "^\s*""ts:")), potentials, ARRAYFORMULA(VALUE(REGEXEXTRACT(records, "maxTpR_Potential:\s*([0-9.]+)"))), IF(ISERROR(ROWS(records)), 0, MAX(SCAN(0, potentials, LAMBDA(lossRun, potential, IF(potential = 0, lossRun + 1, 0))))))
+=LET(lines, TOCOL(SPLIT(E75, CHAR(10))), records, FILTER(lines, REGEXMATCH(lines & "", "^\s*""ts:")), potentials, ARRAYFORMULA(VALUE(REGEXEXTRACT(records, "maxTpR_Potential:\s*([0-9.]+)"))), breakEvens, ARRAYFORMULA(VALUE(REGEXEXTRACT(records, ";\s*beR\s*:\s*([0-9.]+)"))), losses, ARRAYFORMULA(--(potentials < breakEvens)), IF(ISERROR(ROWS(records)), 0, MAX(SCAN(0, losses, LAMBDA(lossRun, loss, IF(loss = 1, lossRun + 1, 0))))))
 ```
 
-Wins at the TP in D12, E12. E13 to E18 hold the same formula with `$D13` to `$D18`:
+Wins at the TP in D12, E12. E13 to E20 hold the same formula with `$D13` to `$D20`:
 
 ```
-=LET(lines, TOCOL(SPLIT(E63, CHAR(10))), records, FILTER(lines, REGEXMATCH(lines & "", "^\s*""ts:")), potentials, ARRAYFORMULA(VALUE(REGEXEXTRACT(records, "maxTpR_Potential:\s*([0-9.]+)"))), IF(ISERROR(ROWS(records)), 0, SUMPRODUCT(--(potentials >= $D12))))
+=LET(lines, TOCOL(SPLIT(E75, CHAR(10))), records, FILTER(lines, REGEXMATCH(lines & "", "^\s*""ts:")), potentials, ARRAYFORMULA(VALUE(REGEXEXTRACT(records, "maxTpR_Potential:\s*([0-9.]+)"))), IF(ISERROR(ROWS(records)), 0, SUMPRODUCT(--(potentials >= $D12))))
 ```
 
-Inside these formulas, SPLIT cuts the list into lines, FILTER keeps the trade lines, and REGEXEXTRACT takes the number after `maxTpR_Potential:`. SUMPRODUCT counts the matches, and SCAN keeps a running count of losses in a row.
+BE at the TP in D12, E22. E23 to E30 hold the same formula with `$D13` to `$D20`:
 
-The other rows take one TP row of each block, so the row in E20 pairs with E12, E28 with E12, and so on:
+```
+=LET(lines, TOCOL(SPLIT(E75, CHAR(10))), records, FILTER(lines, REGEXMATCH(lines & "", "^\s*""ts:")), potentials, ARRAYFORMULA(VALUE(REGEXEXTRACT(records, "maxTpR_Potential:\s*([0-9.]+)"))), breakEvens, ARRAYFORMULA(VALUE(REGEXEXTRACT(records, ";\s*beR\s*:\s*([0-9.]+)"))), IF(ISERROR(ROWS(records)), 0, SUMPRODUCT((potentials < $D12) * (potentials >= breakEvens))))
+```
+
+Inside these formulas, SPLIT cuts the list into lines, FILTER keeps the trade lines, and REGEXEXTRACT takes the numbers after `maxTpR_Potential:` and `beR:`. The beR pattern starts at the semicolon before the field, so a beR you mention in a reason doesn't count. SUMPRODUCT counts the matches, and SCAN keeps a running count of losses in a row.
+
+The other rows take one TP row of each block, so the row in E42 pairs with E12 and E22, E43 with E13 and E23, and so on. `E7-E12-E22` is the number of losses at that TP: Total Trades − Wins − BE.
 
 | Stat | First cell | Formula | Other rows |
 |---|---|---|---|
 | Avg Trades/Month | E10 | `=IFERROR(E7/E4, 0)` | |
-| BE | E20 | `=E7-E12-E8` | E21:E26 use E13:E18 |
-| Win Rate | E28 | `=ARRAYFORMULA(IFERROR(E12:E18/E7, 0))` | Fills E28:E34 |
-| Profit Factor | E36 | `=IFERROR(($D36*E12)/(E8*E5), "")` | E37:E42 use $D37:$D42 and E13:E18 |
-| Net Profit | E44 | `=$D44*E12-E8*E5` | E45:E50 use $D45:$D50 and E13:E18 |
-| Expectancy | E52 | `=IFERROR(E44/E7, 0)` | E53:E58 use E45:E50 |
-| Best maxTpR_Potential | E59 | `=IF(E7=0,"",INDEX($D44:$D50,MATCH(MAX(E44:E50),E44:E50,0)))` | |
-| Best Net Profit | E60 | `=IF(E7=0,"",MAX(E44:E50))` | |
-| Best Net Profit Annually | E61 | `=IF(OR(E7=0,E4=0),"",E60/E4*12)` | |
+| Win Rate | E32 | `=ARRAYFORMULA(IFERROR(E12:E20/E7, 0))` | Fills E32:E40 |
+| Profit Factor | E42 | `=IFERROR(($D42*E12)/((E7-E12-E22)*E5), "")` | E43:E50 use $D43:$D50, E13:E20 and E23:E30 |
+| Net Profit | E52 | `=$D52*E12-(E7-E12-E22)*E5` | E53:E60 use $D53:$D60, E13:E20 and E23:E30 |
+| Expectancy | E62 | `=IFERROR(E52/E7, 0)` | E63:E70 use E53:E60 |
+| Best maxTpR_Potential | E71 | `=IF(E7=0,"",INDEX($D52:$D60,MATCH(MAX(E52:E60),E52:E60,0)))` | |
+| Best Net Profit | E72 | `=IF(E7=0,"",MAX(E52:E60))` | |
+| Best Net Profit Annually | E73 | `=IF(OR(E7=0,E4=0),"",E72/E4*12)` | |
+
+Wins and BE read the TP in the Wins block, and Profit Factor reads the one in its own block. Net Profit and Best maxTpR_Potential read the TP in the Net Profit block. The TPs of the BE, Win Rate and Expectancy blocks are labels.
 
 ### Number formats
 
@@ -365,7 +396,7 @@ Total Trades, Losses, Max number of consecutive losses, Wins and BE use `#,##0`.
 Each formula uses relative row references, with `$D` to fix the TP column. That has two effects:
 
 - A pasted copy of a whole table reads its own cells, because each reference moves with it.
-- A formula copied one row down breaks, because its Total Trades, Losses, SL and list references move down a row with it. Write each new formula from the patterns in the Formulas section.
+- A formula copied one row down breaks, because its Total Trades, SL and list references move down a row with it. Write each new formula from the patterns in the Formulas section.
 
 ### Add a table
 
@@ -374,7 +405,11 @@ Each formula uses relative row references, with `$D` to fix the TP column. That 
 3. Paste it under the last row with text. Leave one blank row between them.
 4. Replace the SL buffer title, the STF line, the setup names, the inputs and the list. The colors come with the copy.
 5. Group the new rows on the levels listed in "Title rows and row groups".
-6. Run the steps in "Check the sheet". `verify_sheet.py` finds the new table by its "Indicator EP Array" label, as long as the table keeps its rows in the same order.
+6. Run the steps in "Check the sheet". `verify_sheet.py` finds the new table by its labels in column D, as long as the table keeps its rows in the same order.
+
+### Test another TP
+
+Type the new TP over an old one, such as 7 over 6, in all six TP blocks of the table. Keep the TPs in ascending order: on a tie, Best maxTpR_Potential shows the first one. `verify_sheet.py` expects the nine TPs listed in "Rows in each section" and reports any other one.
 
 ### Add a TP value
 
@@ -387,15 +422,15 @@ The 2026-12-18 change took steps 1 to 4, and `scripts/build_half_tp_batch.py` se
 5. Set the fills by hand where the white and grey rows no longer alternate.
 6. Update `TPS` and the offsets in `LABELS` in `scripts/verify_sheet.py` to the new rows, and run the steps in "Check the sheet".
 
-A row inserted between two TPs widens the ranges in Win Rate, Best maxTpR_Potential and Best Net Profit (R), as the 2026-12-18 change showed. After you add a row under TP 6, check that those three formulas include it.
+A row inserted between two TPs widens the ranges in Win Rate, Best maxTpR_Potential and Best Net Profit (R), as the 2026-12-18 change showed. After you add a row above TP 2 or under TP 6, check that those three formulas include it.
 
 ### Rename a record field
 
-The list formulas look for the field names `ts:` and `maxTpR_Potential:`. After you rename one of them in `FIELD_NAMES` (`indicators/entry_points/ep_position/ep_position.pine`, line 149):
+The list formulas look for the field names `ts:`, `beR` and `maxTpR_Potential:`. After you rename one of them in `FIELD_NAMES` (`indicators/entry_points/ep_position/ep_position.pine`, line 152):
 
-1. In the sheet, open Edit > Find and replace, turn on "Also search within formulas", and replace the old name with the new one.
+1. In the sheet, open Edit > Find and replace, turn on "Match case" and "Also search within formulas", and replace the old name with the new one. Without "Match case", a search for beR also finds the ber in "Max number of consecutive losses".
 2. Update the labels and notes that name the field, such as "Wins (maxTpR_Potential ≥ TP)".
-3. Update `LET_HEAD`, `POTENTIALS`, `LABELS` and `parse_list` in `scripts/verify_sheet.py`.
+3. In `scripts/verify_sheet.py`, replace the old name with the new one everywhere, with matching case.
 
 ### Copy the sheet to another Google account
 
@@ -407,13 +442,15 @@ Rows pasted into a spreadsheet of another account lose their colors. Copy the wh
 
 ## Check the sheet
 
-1. Read Sheet1 with the Google Sheets connector: `get_spreadsheet`, range `Sheet1!A1:J<last row>`, with the fields listed at the top of `scripts/verify_sheet.py`. Save the result to a file.
+1. Read MA50 with the Google Sheets connector: `get_spreadsheet`, range `MA50!A1:J<last row>`, with the fields listed at the top of `scripts/verify_sheet.py`. Save the result to a file.
 2. Run `python3 -I backtesting/scripts/verify_sheet.py <file>`.
 3. Look for `problems: 0`. Each problem line names a cell and what the script found wrong there.
 
-On 2026-12-24 the script checked 2,401 numbers: 49 rows in each of the 49 columns. It doesn't check the cell colors, the title rows or the row groups.
+On 2026-12-29 the script checked 2,989 numbers: 61 rows in each of the 49 columns. It doesn't check the cell colors, the title rows or the row groups.
 
 ## Sheet history
+
+The cells and rows in an entry follow the layout of its date.
 
 ### 2026-12-17: formulas for the counts
 
@@ -421,7 +458,7 @@ Formulas replaced the hand-typed Total Trades, Losses, Max number of consecutive
 
 ### 2026-12-18: TP 3.5, 4.5 and 5.5
 
-maxTpR_Potential carries up to two decimals, and the MinTp input steps by 0.5R (`ep_position.pine`, line 175), so a half-step TP can earn more than the whole TPs next to it. The change added TP 3.5, 4.5 and 5.5 to each TP block, including BE, in the template and all six tables. It ran as one batch of 200 requests: 126 row inserts, 18 template cell writes, 42 copies into the tables and 14 number format resets. The batch ran on a copy of Sheet1 and passed the checks. The same batch on Sheet1 passed the same checks.
+maxTpR_Potential carries up to two decimals, and the MinTp input steps by 0.5R (`ep_position.pine`, line 178), so a half-step TP can earn more than the whole TPs next to it. The change added TP 3.5, 4.5 and 5.5 to each TP block, including BE, in the template and all six tables. It ran as one batch of 200 requests: 126 row inserts, 18 template cell writes, 42 copies into the tables and 14 number format resets. The batch ran on a copy of Sheet1 and passed the checks. The same batch on Sheet1 passed the same checks.
 
 ### 2026-12-18: cell colors
 
@@ -459,9 +496,27 @@ You approved three fixes: `slBufferUsed` of one trade in E722 (0, now 280), `sl`
 
 You approved two fixes in the note: `sl` of the last trade (116,410, now 117,410) and the setup name in the Strategy line (TTF (2) + LTF, now STF (2) + TTF). The example now equals the list in E133. No formula reads the note, so no stat changed.
 
+### 2026-12-29: small TPs and losing trades
+
+Each losing trade had maxTpR_Potential 0, so the sheet couldn't show the small TPs it reached. EP Position takes a maxTpReached for losing trades since this date, and you asked for the same in the sheet. You had renamed the tab from Sheet1 to MA50 before the change.
+
+- Each TP block got TP 2 and 2.5. Each section grew by 12 rows, and the tab from 1,440 to 1,596 rows.
+- A loss is a trade with maxTpR_Potential under its beR. Before the change, it was a trade with maxTpR_Potential 0. The change rewrote Losses, Max number of consecutive losses, BE, Profit Factor and Net Profit, and the notes on those labels and on Wins.
+- 181 records of losing trades, in 24 lists, got a maxTpReached and a maxTpR_Potential. The prices come from Coinbase BTCUSD candles, without the cents. For one move, the price is the one you had typed in another list. You settled the entries that the candles left open. The 4 records of the trade of Oct 2, 2026 18:30 UTC keep 0, because price never went into profit after the entry.
+
+Each stat for TP 3 to 6 stayed the same. In the first setup of the first table (list in E157), TP 2 earns 8R, so its Best rows moved from 7R at TP 3.5 to 8R at TP 2. Four setups hold only losing trades, so their TPs tie, and Best maxTpR_Potential shows 2 there.
+
+The change went into the tab "Test maxTpReached update" first and passed the checks there. One batch of 86 requests then took it to MA50: 13 row inserts, 13 copies of the stat rows from the test tab, 58 replacements in the lists, and 2 requests that hid the new rows in the collapsed 4h and 1h groups. Rows that a batch inserts into a collapsed group stay visible until you hide them. The batch ran on a copy of MA50 first, and passed the same checks there and on MA50.
+
 ## Versions of this guide
 
 Each update raises the version number at the top of this file and adds an entry here. The commit of each version carries the git tag `backtesting-vN`, such as `backtesting-v1`.
+
+### Version 7, 2026-12-29
+
+Matches the tab after the change of 2026-12-29: its name MA50, TP 2 and 2.5, the moved rows, the new formulas and notes, and how you pick maxTpReached for a losing trade. Adds column J (Notes), and what each stat shows when a trade line has no number. In `ep_position.pine`, `FIELD_NAMES` moved to line 152 and the MinTp input to line 178. The snapshot stays the one of 2026-12-18.
+
+`verify_sheet.py` expects the new layout and counts a loss against beR. It reports four mistakes it used to miss: a damaged "Indicator EP Array" label, a list line that no formula counts, a typo in maxTpR_Potential or beR, and a blank SL or Num of Months in a setup with trades.
 
 ### Version 6, 2026-12-28
 

@@ -2,9 +2,9 @@
 
 Usage: python3 -I verify_sheet.py GRID.json
 
-GRID.json is a get_spreadsheet read of Sheet1 with grid data: the file the Google
+GRID.json is a get_spreadsheet read of the tab MA50 with grid data: the file the Google
 Sheets connector saves ({"content": {"sheets": [...]}}) or a Sheets API response
-({"sheets": [...]}). Read the range Sheet1!A1:J<last row> with these fields:
+({"sheets": [...]}). Read the range MA50!A1:J<last row> with these fields:
 
     sheets.properties.gridProperties
     sheets.data.startRow
@@ -15,18 +15,21 @@ Sheets connector saves ({"content": {"sheets": [...]}}) or a Sheets API response
     sheets.data.rowData.values.userEnteredFormat.numberFormat
     sheets.data.rowData.values.userEnteredFormat.textFormat
 
-The script finds each section by the "Indicator EP Array" label in column D: the
-section's base row R is that row minus 61. The section at R = 2 is the template and
-uses column E. Each other section is a table and uses columns E:H. For each section
-and column the script checks:
+The script finds each section by its labels in column D, such as "Total Trades" five
+rows under the section's base row R. The section at R = 2 is the template and uses
+column E. Each other section is a table and uses columns E:H. For each section and
+column the script checks:
 
 1. The STF line in column D (R), and its number in the table's setup names (R+1).
 2. The labels in column D, their notes against the template's notes, and the TP values
-   3, 3.5, 4, 4.5, 5, 5.5 and 6 in bold in each TP block.
-3. Each formula from Total Trades (R+5) to Best Net Profit Annually (R+59) against its
+   2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5 and 6 in bold in each TP block.
+3. Each formula from Total Trades (R+5) to Best Net Profit Annually (R+71) against its
    pattern.
-4. Each number in those rows against a count the script makes from the list's text.
-5. The number format and the black text of those rows.
+4. The list: one record, // comment or "" per line, and a plain number in each record's
+   maxTpR_Potential and beR.
+5. Each number in those rows against a count the script makes from the list's text. A list
+   with trades needs an SL and a Num of Months.
+6. The number format and the black text of those rows.
 
 It prints each problem it finds. Exit status: 0 with no problems, 1 with problems.
 """
@@ -36,22 +39,22 @@ import sys
 
 COLS = "ABCDEFGHIJ"
 TEMPLATE = 2  # base row of the template
-TPS = [3, 3.5, 4, 4.5, 5, 5.5, 6]
+TPS = [2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6]
 # The layout: column D label per offset from a section's base row. The TP rows of a block
 # follow its label. The offsets below come from this table.
 LABELS = {1: "Metric", 2: "Num of Months", 3: "SL (in R)", 4: "BE (in R)", 5: "Total Trades", 6: "Losses",
           7: "Max number of consecutive losses", 8: "Avg Trades/Month",
-          9: "Wins (maxTpR_Potential ≥ TP)", 17: "BE", 25: "Win Rate", 33: "Profit Factor",
-          41: "Net Profit (R)", 49: "Expectancy (R per trade)", 57: "Best maxTpR_Potential",
-          58: "Best Net Profit (R)", 59: "Best Net Profit Annually (R)", 60: "Misc details",
-          61: "Indicator EP Array"}
+          9: "Wins (maxTpR_Potential ≥ TP)", 19: "BE", 29: "Win Rate", 39: "Profit Factor",
+          49: "Net Profit (R)", 59: "Expectancy (R per trade)", 69: "Best maxTpR_Potential",
+          70: "Best Net Profit (R)", 71: "Best Net Profit Annually (R)", 72: "Misc details",
+          73: "Indicator EP Array"}
 ROW = {label: offset for offset, label in LABELS.items()}
 MONTHS, SL = ROW["Num of Months"], ROW["SL (in R)"]
 TOTAL, LOSSES = ROW["Total Trades"], ROW["Losses"]
 LONGEST, AVG_TRADES = ROW["Max number of consecutive losses"], ROW["Avg Trades/Month"]
 BEST_TP, BEST_NET = ROW["Best maxTpR_Potential"], ROW["Best Net Profit (R)"]
 BEST_ANNUAL, LIST = ROW["Best Net Profit Annually (R)"], ROW["Indicator EP Array"]
-# Offset of each TP block's first row, TP 3.
+# Offset of each TP block's first row, TP 2.
 WINS, BE = ROW["Wins (maxTpR_Potential ≥ TP)"] + 1, ROW["BE"] + 1
 WIN_RATE, PROFIT_FACTOR = ROW["Win Rate"] + 1, ROW["Profit Factor"] + 1
 NET, EXPECTANCY = ROW["Net Profit (R)"] + 1, ROW["Expectancy (R per trade)"] + 1
@@ -61,11 +64,12 @@ BLOCKS = (WINS, BE, WIN_RATE, PROFIT_FACTOR, NET, EXPECTANCY)
 FORMATS = {TOTAL: "#,##0", LOSSES: "#,##0", LONGEST: "#,##0", AVG_TRADES: "#,##0.00", WINS: "#,##0",
            BE: "#,##0", WIN_RATE: "0.00%", PROFIT_FACTOR: "#,##0.00", NET: None, EXPECTANCY: "#,##0.00",
            BEST_TP: None, BEST_NET: None, BEST_ANNUAL: None}
-# Start of the formulas that read the list. {L} is the list cell, such as E63.
+# Parts of the formulas that read the list. {L} is the list cell, such as E75.
 LET_HEAD = ('=LET(lines, TOCOL(SPLIT({L}, CHAR(10))), records, FILTER(lines, REGEXMATCH(lines & "", '
             '"^\\s*""ts:")), ')
-POTENTIALS = ('potentials, ARRAYFORMULA(VALUE(REGEXEXTRACT(records, "maxTpR_Potential:\\s*([0-9.]+)"))), '
-              'IF(ISERROR(ROWS(records)), 0, ')
+POTENTIALS = 'potentials, ARRAYFORMULA(VALUE(REGEXEXTRACT(records, "maxTpR_Potential:\\s*([0-9.]+)"))), '
+BREAK_EVENS = 'breakEvens, ARRAYFORMULA(VALUE(REGEXEXTRACT(records, ";\\s*beR\\s*:\\s*([0-9.]+)"))), '
+NO_TRADES = "IF(ISERROR(ROWS(records)), 0, "  # 0 for a list with no trades
 
 
 def load(path):
@@ -131,21 +135,23 @@ def expected_formulas(R, X):
 
     last = len(TPS) - 1
     head = LET_HEAD.format(L=at(LIST))
+    both = head + POTENTIALS + BREAK_EVENS
     net = f"{at(NET)}:{at(NET + last)}"
     f = {TOTAL: head + "IFERROR(ROWS(records), 0))",
-         LOSSES: head + POTENTIALS + "SUMPRODUCT(--(potentials = 0))))",
-         LONGEST: head + POTENTIALS
-         + "MAX(SCAN(0, potentials, LAMBDA(lossRun, potential, IF(potential = 0, lossRun + 1, 0))))))",
+         LOSSES: both + NO_TRADES + "SUMPRODUCT(--(potentials < breakEvens))))",
+         LONGEST: both + "losses, ARRAYFORMULA(--(potentials < breakEvens)), " + NO_TRADES
+         + "MAX(SCAN(0, losses, LAMBDA(lossRun, loss, IF(loss = 1, lossRun + 1, 0))))))",
          AVG_TRADES: f"=IFERROR({at(TOTAL)}/{at(MONTHS)}, 0)",
          WIN_RATE: f"=ARRAYFORMULA(IFERROR({at(WINS)}:{at(WINS + last)}/{at(TOTAL)}, 0))",
          BEST_TP: f'=IF({at(TOTAL)}=0,"",INDEX($D{R + NET}:$D{R + NET + last},MATCH(MAX({net}),{net},0)))',
          BEST_NET: f'=IF({at(TOTAL)}=0,"",MAX({net}))',
          BEST_ANNUAL: f'=IF(OR({at(TOTAL)}=0,{at(MONTHS)}=0),"",{at(BEST_NET)}/{at(MONTHS)}*12)'}
     for i in range(len(TPS)):
-        wins, risk = at(WINS + i), f"{at(LOSSES)}*{at(SL)}"
+        wins, tp = at(WINS + i), f"$D{R + WINS + i}"
+        risk = f"({at(TOTAL)}-{wins}-{at(BE + i)})*{at(SL)}"
         profit = f"$D{R + PROFIT_FACTOR + i}*{wins}"
-        f[WINS + i] = head + POTENTIALS + f"SUMPRODUCT(--(potentials >= $D{R + WINS + i}))))"
-        f[BE + i] = f"={at(TOTAL)}-{wins}-{at(LOSSES)}"
+        f[WINS + i] = head + POTENTIALS + NO_TRADES + f"SUMPRODUCT(--(potentials >= {tp}))))"
+        f[BE + i] = both + NO_TRADES + f"SUMPRODUCT((potentials < {tp}) * (potentials >= breakEvens))))"
         f[PROFIT_FACTOR + i] = f'=IFERROR(({profit})/({risk}), "")'
         f[NET + i] = f"=$D{R + NET + i}*{wins}-{risk}"
         f[EXPECTANCY + i] = f"=IFERROR({at(NET + i)}/{at(TOTAL)}, 0)"
@@ -156,43 +162,50 @@ def parse_list(text):
     """Read the trades of a list cell.
 
     @param text The list cell's text.
-    @returns The maxTpR_Potential of each line that starts with "ts:, in list order. A trade
-             line with no number after maxTpR_Potential: gives None.
+    @returns The maxTpR_Potential and the beR of each line that starts with "ts:, in list
+             order. A field that isn't a plain number, such as 3.72, gives None.
     """
-    out = []
+    trades = []
     for line in str(text or "").split("\n"):
         if re.match(r'^\s*"ts:', line):
-            m = re.search(r"maxTpR_Potential:\s*([0-9.]+)", line)
-            out.append(float(m.group(1)) if m else None)
-    return out
+            fields = {}
+            for part in line.split(";"):
+                name, _, value = part.partition(":")
+                fields.setdefault(name.strip(), value)
+            numbers = [re.fullmatch(r'\s*(\d+(?:\.\d+)?)\s*"?,?\s*', fields.get(name, ""))
+                       for name in ("maxTpR_Potential", "beR")]
+            trades.append(tuple(float(m.group(1)) if m else None for m in numbers))
+    return trades
 
 
-def expected_values(potentials, sl, months):
-    """Count the stats of one list, the way the notes in the sheet define them.
+def expected_values(trades, sl, months):
+    """Count the stats of one list, the way the notes in the sheet define them. A trade wins at
+    a TP it reached. If it reached its beR instead, it closes at entry. If not, it loses SL.
 
-    @param potentials maxTpR_Potential of each trade, in list order.
+    @param trades maxTpR_Potential and beR of each trade, in list order.
     @param sl SL in R.
     @param months Num of Months.
     @returns A dict that maps the offset of each stat's row to its value. None is a blank cell.
     """
-    n = len(potentials)
-    losses = potentials.count(0)
+    n = len(trades)
+    losses = [potential < be for potential, be in trades]
     run = longest = 0
-    for v in potentials:
-        run = run + 1 if v == 0 else 0
+    for is_loss in losses:
+        run = run + 1 if is_loss else 0
         longest = max(longest, run)
-    lost = losses * sl
-    wins = [sum(v >= tp for v in potentials) for tp in TPS]
-    net = [tp * w - lost for tp, w in zip(TPS, wins)]
+    wins = [sum(potential >= tp for potential, _ in trades) for tp in TPS]
+    closed_on_be = [sum(be <= potential < tp for potential, be in trades) for tp in TPS]
+    lost = [(n - w - b) * sl for w, b in zip(wins, closed_on_be)]
+    net = [tp * w - r for tp, w, r in zip(TPS, wins, lost)]
     best_net = max(net) if n else None
-    values = {TOTAL: n, LOSSES: losses, LONGEST: longest, AVG_TRADES: n / months if months else 0,
+    values = {TOTAL: n, LOSSES: sum(losses), LONGEST: longest, AVG_TRADES: n / months if months else 0,
               BEST_TP: TPS[net.index(best_net)] if n else None, BEST_NET: best_net,
               BEST_ANNUAL: best_net / months * 12 if n and months else None}
     for i, (tp, w) in enumerate(zip(TPS, wins)):
         values[WINS + i] = w
-        values[BE + i] = n - w - losses
+        values[BE + i] = closed_on_be[i]
         values[WIN_RATE + i] = w / n if n else 0
-        values[PROFIT_FACTOR + i] = tp * w / lost if lost else None
+        values[PROFIT_FACTOR + i] = tp * w / lost[i] if lost[i] else None
         values[NET + i] = net[i]
         values[EXPECTANCY + i] = net[i] / n if n else 0
     return values
@@ -254,9 +267,14 @@ def check_column(cells, R, X, bad):
             color = text_format(cell(off)).get("foregroundColorStyle")
             if color not in (None, {"rgbColor": {}}):
                 bad(f"{X}{R + off}: text color {color}, want black")
-    potentials = parse_list(entered(cell(LIST)))
-    if None in potentials:
-        bad(f"{X}{R + LIST}: a trade line has no number after maxTpR_Potential:")
+    text = str(entered(cell(LIST)) or "")
+    for line in text.split("\n"):
+        if line.strip() and not re.match(r'\s*("ts:|//|"")', line) or line.count('"ts:') > 1:
+            bad(f'{X}{R + LIST}: want one record, // comment or "" per line, got {line.strip()[:60]!r}')
+    trades = parse_list(text)
+    broken = [i for i, trade in enumerate(trades, 1) if None in trade]
+    if broken:
+        bad(f"{X}{R + LIST}: want '; beR: N;' and '; maxTpR_Potential: N;' with plain numbers in trades {broken}")
         return 0
     # A formula reads a blank input as 0.
     sl, months = result(cell(SL)) or 0, result(cell(MONTHS)) or 0
@@ -264,7 +282,9 @@ def check_column(cells, R, X, bad):
         if not isinstance(value, (int, float)):
             bad(f"{X}{R + off}: want a number, got {value!r}")
             return 0
-    values = expected_values(potentials, sl, months)
+        if trades and not value:
+            bad(f"{X}{R + off}: blank or 0, and the list holds trades")
+    values = expected_values(trades, sl, months)
     for off, want in values.items():
         got = result(cell(off))
         if want is None:
@@ -285,10 +305,11 @@ def main(path):
     sheet, cells = load(path)
     problems = []
     print("grid:", sheet.get("properties", {}).get("gridProperties"))
-    bases = sorted(r - LIST for (r, c), cell in cells.items() if c == 3 and entered(cell) == LABELS[LIST])
+    # Any label finds its section, so a section with a damaged label still gets its checks.
+    bases = sorted({r - ROW[entered(cell)] for (r, c), cell in cells.items() if c == 3 and entered(cell) in ROW})
     print("sections (base rows):", bases)
     if TEMPLATE not in bases:
-        problems.append(f"no {LABELS[LIST]!r} label in D{TEMPLATE + LIST}, the template's list row")
+        problems.append(f"no template labels in column D under base row {TEMPLATE}")
     checked = 0
     for R in bases:
         columns = "E" if R == TEMPLATE else "EFGH"
