@@ -19,22 +19,21 @@ indicator("EP Position", overlay = true, format = format.price, precision = 0, m
 // YOU TYPE FIVE VALUES. Numbers work with or without commas (56,399 or 56399.5):
 //     sl                  SL price. Under o for a Long, above o for a Short.
 //                         1R is the distance from o to sl.
-//     slBufferUsed              how much of the SL buffer the price used, such as 124. 0 if none.
-//     maxTpReached        furthest price reached before the BE hit, or 0 for a losing trade
-//     maxTpR_Potential    max TP in R that the trade would potentially reach before the BE hit:
-//                         the number on the maxTpReached label, such as 4.25, or 0 for a
-//                         losing trade
+//     slBufferUsed        how much of the SL buffer the price used, such as 124. 0 if none.
+//     maxTpReached        furthest price reached before the BE hit. For a losing trade, the
+//                         furthest price toward profit before the SL hit, or 0.
+//     maxTpR_Potential    max TP in R the trade could reach: maxTpReached in R,
+//                         such as 4.25. The table shows the number. 0 when maxTpReached is 0.
 //     reason              why you entered. Use \n for a new line, and no semicolons or
 //                         double quotes.
 //
-//     Result           maxTpReached     maxTpR_Potential    Filled label
-//     Reached minTp    at or past be    from label          maxTpReached
-//     Closed on BE     at or past be    from label          BE
-//     Losing           0                0                   SL buffer
+//     Result           maxTpR_Potential                      Filled label
+//     Reached minTp    minTpR_Expected or more               maxTpReached
+//     Closed on BE     beR or more, under minTpR_Expected    BE
+//     Losing           under beR, 0 included                 SL buffer
 //
-//     Each trade draws the SL and BE ranges and a green line at minTp. A trade that didn't lose
-//     adds the maxTpReached range. The number on the maxTpReached label decides the result:
-//     minTpR_Expected or more means Reached minTp.
+//     Each trade draws the SL and BE ranges and a green line at minTp. A trade that reached BE
+//     adds the maxTpReached range and label. A losing trade's tooltip lists a maxTpReached above 0.
 //
 // MISTAKES:
 // The table lists each mistake on its own line, a __ you haven't replaced included. The chart
@@ -45,13 +44,14 @@ indicator("EP Position", overlay = true, format = format.price, precision = 0, m
 //     minTpR_Expected                              all but the minTp line
 //     maxTpReached                                 all but the maxTpReached range and label
 //     slBuffer                                     all, with no amount on the SL buffer label
-//     slBufferUsed, maxTpR_Potential, or reason          all
+//     slBufferUsed, maxTpR_Potential, or reason    all
 //     an unknown field                             all
 //     a ts that an earlier item in the list has    nothing for this copy
 // The script fills a label once it knows the result. A field you write twice counts as a mistake
 // in that field. If the second one comes after reason, the script keeps the first value and
-// reports a semicolon inside reason. The table reports two more cases as mistakes in sl: an sl
-// further from o than Max SL distance, and an sl with maxTpReached on its side of o.
+// reports a semicolon inside reason. The table reports an slBufferUsed above slBuffer as a
+// mistake in slBufferUsed, and three cases as mistakes in sl: an sl further from o than Max SL
+// distance, an sl closer to o than slBuffer, and an sl with maxTpReached on its side of o.
 //
 // THE LOG FILLS IN THE OTHER FIVE:
 //     ts                 entry time, a UNIX timestamp in milliseconds
@@ -81,21 +81,24 @@ indicator("EP Position", overlay = true, format = format.price, precision = 0, m
 // TRADE LISTS: MA50 and MA200 trades, by timeframe, and Other for the rest.
 
 var array<string> MA50_1D_ROWS = array.from(
-    "ts: 1796806800000; o: 48,154; slBuffer: 300; sl: 47,363; slBufferUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 51,081; maxTpR_Potential: 3.7; reason: Test 1: Long reached minTp",
-    "ts: 1796432400000; o: 43,295; slBuffer: 300; sl: 42,508; slBufferUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 45,340; maxTpR_Potential: 2.6; reason: Test 2: Long closed on BE",
-    "ts: 1796666400000; o: 47,446; slBuffer: 300; sl: 46,653; slBufferUsed: 300; beR: 2; minTpR_Expected: 3; maxTpReached: 0; maxTpR_Potential: 0; reason: Test 3: Long losing",
-    "ts: 1796032800000; o: 59,614; slBuffer: 300; sl: 60,431; slBufferUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 57,777; maxTpR_Potential: 2.25; reason: Test 4: Short closed on BE",
-    "ts: 1796338800000; o: 52,753; slBuffer: 300; sl: 53,539; slBufferUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 50,001; maxTpR_Potential: 3.5; reason: Test 5: Short reached minTp",
-    "ts: 1796551200000; o: 44,909; slBuffer: 300; sl: 44,122; slBufferUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 47,268; maxTpR_Potential: 3; reason: Test 6: Long, label rounds to 3R",
-    "ts: 1795406400000; o: 61,140; slBuffer: 300; sl: 59,987; slBufferUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 65534; maxTpR_Potential: 3.81; reason: Some reason",
-    "ts: 1794963600000; o: 64,703; slBuffer: 300; sl: 65,500; slBufferUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 62,000; maxTpR_Potential: 3.39; reason: Some another reason",
-    "ts: 1796947200000; o: 47,000; slBuffer: 300; sl: 46,500; slBufferUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 48,000; maxTpR_Potential: 2; reason: Test 9: maxTpReached at be",
-    "ts: 1796727600000; o: 47,800; slBuffer: 300; sl: 47,700; slBufferUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 48,056; maxTpR_Potential: 2.56; reason: Test 10: 1R of 100, maxTpReached 0.56R past be",
-    "ts: 1795770000000; o: 48,154; slBuffer: 300; sl 47,363; slBufferUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 51,081; maxTpR_Potential: 3.7; reason: Test 11: lost colon after sl",
-    "ts: 1795784400000; o: 48,154; slBuffer: 300; : 47,363; slBufferUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 51,081; maxTpR_Potential: 3.7; reason: Test 12: lost name sl",
-    "ts: 1795755600000; o: 48,154; slBuffer: 300; sl: 47,363 slBufferUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 51,081; maxTpR_Potential: 3.7; reason: Test 13: lost semicolon before slBufferUsed",
+    ""
 )
 var array<string> MA50_4H_ROWS = array.from(
+    "ts: 1789974000000; o: 81,705; slBuffer: 300; sl: 80,456; slBufferUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 87397; maxTpR_Potential: 4.56; reason: Test 1: Long\nprofit, 4.56R",
+    "ts: 1790492400000; o: 84,791; slBuffer: 300; sl: 85,550; slBufferUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 82,514; maxTpR_Potential: 3; reason: Test 2: Short\nequal to minTp, 3R",
+    "ts: 1790899200000; o: 84,705; slBuffer: 300; sl: 83,857; slBufferUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 87,249; maxTpR_Potential: 3; reason: Test 3: Long\nequal to minTp, 3R",
+    "ts: 1791352800000; o: 84,200; slBuffer: 300; sl: 84,815; slBufferUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 80,315; maxTpR_Potential: 6.32; reason: Test 4: Short\nprofit, 6.32R",
+    "ts: 1791766800000; o: 83,540; slBuffer: 300; sl: 84,411; slBufferUsed: 151; beR: 2; minTpR_Expected: 3; maxTpReached: 80,928; maxTpR_Potential: 3; reason: Test 5: Short\n2.999R rounds to 3R",
+    "ts: 1792252800000; o: 81,150; slBuffer: 300; sl: 80,496; slBufferUsed: 231; beR: 2; minTpR_Expected: 3; maxTpReached: 83,076; maxTpR_Potential: 2.94; reason: Test 6: Long\nclosed on BE, 2.94R",
+    "ts: 1792767600000; o: 81,571; slBuffer: 300; sl: 82,395; slBufferUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 79,107; maxTpR_Potential: 2.99; reason: Test 7: Short\nclosed on BE, 2.99R",
+    "ts: 1793278800000; o: 80,197; slBuffer: 300; sl: 79,349; slBufferUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 81,890; maxTpR_Potential: 2; reason: Test 8: Long\n1.996R rounds to 2R",
+    "ts: 1793797200000; o: 78,276; slBuffer: 300; sl: 76,850; slBufferUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 81,128; maxTpR_Potential: 2; reason: Test 9: Long\nequal to BE, 2R",
+    "ts: 1794312000000; o: 74,299; slBuffer: 300; sl: 75,090; slBufferUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 72,644; maxTpR_Potential: 2.09; reason: Test 10: Short\nclosed on BE, 2.09R",
+    "ts: 1794794400000; o: 65,132; slBuffer: 300; sl: 66,068; slBufferUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 63,260; maxTpR_Potential: 2; reason: Test 11: Short\nequal to BE, 2R",
+    "ts: 1795294800000; o: 60,348; slBuffer: 300; sl: 59,281; slBufferUsed: 300; beR: 2; minTpR_Expected: 3; maxTpReached: 0; maxTpR_Potential: 0; reason: Test 12: Long\nlosing, 0R",
+    "ts: 1795752000000; o: 61,338; slBuffer: 300; sl: 62,119; slBufferUsed: 300; beR: 2; minTpR_Expected: 3; maxTpReached: 0; maxTpR_Potential: 0; reason: Test 13: Short\nlosing, 0R",
+    "ts: 1796252400000; o: 58,857; slBuffer: 300; sl: 57,872; slBufferUsed: 300; beR: 2; minTpR_Expected: 3; maxTpReached: 59,565; maxTpR_Potential: 0.72; reason: Test 14: Long\nlosing, 0.72R",
+    "ts: 1796716800000; o: 47,771; slBuffer: 300; sl: 48,580; slBufferUsed: 300; beR: 2; minTpR_Expected: 3; maxTpReached: 46,158; maxTpR_Potential: 1.99; reason: Test 15: Short\nlosing, 1.99R",
     ""
 )
 var array<string> MA50_1H_ROWS = array.from(
@@ -149,11 +152,11 @@ const int MAX_ISSUES = 5
 var array<string> FIELD_NAMES = array.from("ts", "o", "slBuffer", "sl", "slBufferUsed", "beR", "minTpR_Expected", "maxTpReached", "maxTpR_Potential", "reason")
 
 // SETTINGS
-bool showMa50Input = input.bool(true, "MA50", inline = "strategy", group = FILTERS_GROUP)
-bool showMa200Input = input.bool(true, "MA200", inline = "strategy", group = FILTERS_GROUP)
-bool showDayInput = input.bool(true, "1D", inline = "timeframe", group = FILTERS_GROUP)
-bool show4hInput = input.bool(true, "4h", inline = "timeframe", group = FILTERS_GROUP)
-bool show1hInput = input.bool(true, "1h", inline = "timeframe", group = FILTERS_GROUP, tooltip = "Choose which lists to draw and count. The chart timeframe stays the same.")
+bool showMa50Input = input.bool(true, "MA50", group = FILTERS_GROUP)
+bool showMa200Input = input.bool(true, "MA200", group = FILTERS_GROUP)
+bool showDayInput = input.bool(true, "1D", group = FILTERS_GROUP, tooltip = "Choose which lists to draw and count. The chart timeframe stays the same.")
+bool show4hInput = input.bool(true, "4h", group = FILTERS_GROUP)
+bool show1hInput = input.bool(true, "1h", group = FILTERS_GROUP)
 bool showOtherInput = input.bool(true, "Other", group = FILTERS_GROUP, tooltip = "The Other list has no timeframe. 1D, 4h, and 1h don't affect it.")
 
 int widthInput = input.int(10, "Width, candles", minval = 1, group = DRAWING_GROUP, tooltip = "The drawing starts on the entry candle and runs this many candles to the right.")
@@ -168,8 +171,8 @@ color maxTpReachedColorInput = input.color(#089981, "BE → maxTpReached range, 
 float maxSlDistanceInput = input.float(20.0, "Max SL distance, %", minval = 0.1, step = 1, group = CHECKS_GROUP, tooltip = "The table reports an sl further from o than this, in % of o, as a typo, such as a lost or an extra digit. Set it above your widest SL.")
 
 bool generateEntryInput = input.bool(false, "Generate a record", group = LOG_GROUP, tooltip = "1. Turn this on.\n2. Choose More > Reset points. Click the entry price on the entry candle.\n3. Open Pine Logs. If it shows a warning, do what it says. Then copy the line to the end of a list in the code, above the final \"\".\n4. Replace each __ but maxTpR_Potential, then save.\n5. Type the number the table shows for maxTpR_Potential, then save again.")
-float pickedPriceInput = input.price(0.0, "Price", inline = "point", group = LOG_GROUP, confirm = true)
-int pickedTimeInput = input.time(0, "Time", inline = "point", group = LOG_GROUP, confirm = true, tooltip = "Your click sets Price and Time. To move the point, drag it or choose More > Reset points. Your lists stay the same.")
+float pickedPriceInput = input.price(0.0, "Price and time", inline = "point", group = LOG_GROUP, confirm = true)
+int pickedTimeInput = input.time(0, "", inline = "point", group = LOG_GROUP, confirm = true, tooltip = "Your click sets both. To move the point, drag it or choose More > Reset points. Your lists stay the same.")
 float slBufferInput = input.float(300.0, "SL buffer, $", minval = 0, group = LOG_GROUP, tooltip = "SL buffer in dollars. The log writes it into the record as slBuffer, and the SL buffer label shows it.")
 float beInput = input.float(2.0, "BE, R", minval = 0.01, step = 0.5, group = LOG_GROUP, tooltip = "BE distance from the open, in R. The log writes it into the record as beR.")
 float minTpInput = input.float(3.0, "MinTp, R", minval = 0.01, step = 0.5, group = LOG_GROUP, tooltip = "The least profit you expect to close at, in R. Set it to BE or more. The log writes it into the record as minTpR_Expected.")
@@ -188,9 +191,11 @@ float minTpInput = input.float(3.0, "MinTp, R", minval = 0.01, step = 0.5, group
 // @field minTpRExpected minTpR_Expected: the least profit you expect to close at, in R.
 // @field minTp minTp price, computed: minTpR_Expected × 1R from the open. na after a mistake in
 //        minTpR_Expected.
-// @field maxTpReached Furthest price reached before the BE hit, or 0 for a losing trade. na after a
-//        mistake in maxTpReached, and when be is na and maxTpReached is above 0: the script checks
-//        maxTpReached against be.
+// @field maxTpReached Furthest price reached before the BE hit. For a losing trade, the furthest
+//        price toward profit before the SL hit, or 0. na after a mistake in maxTpReached.
+// @field maxTpRPotential maxTpReached in R, rounded to two decimals: the number maxTpR_Potential
+//        copies, which decides the result. 0 when maxTpReached is 0. na after a mistake in
+//        maxTpReached.
 // @field reason Why you entered. The chart skips the reason label while it's blank.
 // @field priceDetails Tooltip lines with the prices the chart draws.
 type EntryPoint
@@ -204,6 +209,7 @@ type EntryPoint
     float minTpRExpected
     float minTp
     float maxTpReached
+    float maxTpRPotential
     string reason
     string priceDetails
 
@@ -262,28 +268,45 @@ priceAtR(float o, float sl, float r) =>
     // o - sl is 1R, positive for a Long and negative for a Short.
     o + r * (o - sl)
 
-// @function Measures maxTpReached in R, as the maxTpReached label shows it and maxTpR_Potential
-//           copies it.
+// @function Measures maxTpReached in R, as maxTpR_Potential copies it.
 // @param o Entry price.
 // @param sl SL price.
-// @param maxTpReached Furthest price reached before the BE hit, above 0.
+// @param maxTpReached Furthest price reached before the BE or SL hit, above 0.
 // @returns The distance from the open to maxTpReached in R, rounded to two decimals, such as 4 or
 //          4.27.
 formatMaxTpRPotential(float o, float sl, float maxTpReached) =>
     formatR(math.abs(maxTpReached - o) / math.abs(o - sl))
 
-// @function Checks whether a trade lost: its maxTpReached is 0.
-// @param ep Trade to check.
-// @returns true for a losing trade. false when maxTpReached is above 0 or na.
-isLosingTrade(EntryPoint ep) =>
-    not na(ep.maxTpReached) and ep.maxTpReached == 0
+// @function Checks whether a maxTpR_Potential makes a trade a losing one: under beR, 0 included.
+// @param maxTpRPotential maxTpReached in R, as maxTpR_Potential copies it. na after a mistake in
+//        maxTpReached.
+// @param be BE price. na after a mistake in beR.
+// @param beR BE distance from the open, in R.
+// @returns true when maxTpRPotential is 0, or under beR while be has a value. false when it's beR
+//          or more, and when it's na, or above 0 while be is na.
+isLosingMaxTpRPotential(float maxTpRPotential, float be, float beR) =>
+    not na(maxTpRPotential) and (maxTpRPotential == 0 or (not na(be) and maxTpRPotential < beR))
 
-// @function Checks whether a trade reached minTp. The number on the maxTpReached label decides.
+// @function Checks whether a trade lost: it hit the SL before BE. maxTpR_Potential decides.
 // @param ep Trade to check.
-// @returns true when the maxTpReached label shows minTpR_Expected or more. false when it shows
-//          less, and when maxTpReached is 0 or na, or minTp is na.
+// @returns true when maxTpR_Potential is under beR, 0 included. false when it's beR or more, and
+//          while the result is unknown: maxTpR_Potential is na, or above 0 while be is na.
+isLosingTrade(EntryPoint ep) =>
+    isLosingMaxTpRPotential(ep.maxTpRPotential, ep.be, ep.beR)
+
+// @function Checks whether a trade reached BE. maxTpR_Potential decides.
+// @param ep Trade to check.
+// @returns true when maxTpR_Potential is beR or more. false when it's under beR, and when
+//          maxTpReached or be is na.
+hasReachedBe(EntryPoint ep) =>
+    not na(ep.maxTpRPotential) and not na(ep.be) and ep.maxTpRPotential >= ep.beR
+
+// @function Checks whether a trade reached minTp. maxTpR_Potential decides, as in the sheet.
+// @param ep Trade to check.
+// @returns true when the trade reached BE and its maxTpR_Potential is minTpR_Expected or more.
+//          false when it's less, and when maxTpReached, be, or minTp is na.
 hasReachedMinTp(EntryPoint ep) =>
-    not na(ep.maxTpReached) and ep.maxTpReached > 0 and not na(ep.minTp) and str.tonumber(formatMaxTpRPotential(ep.o, ep.sl, ep.maxTpReached)) >= ep.minTpRExpected
+    hasReachedBe(ep) and not na(ep.minTp) and ep.maxTpRPotential >= ep.minTpRExpected
 
 // @function Reads a number from a record, such as a price.
 // @param value Field text, with or without thousands commas.
@@ -388,7 +411,7 @@ fieldProblem(map<string, string> fields, array<string> repeatedNames, string nam
         if na(number)
             problem := "Write " + name + " as a price, like 56,399 or 56399.5."
         else if number == 0 and name != "maxTpReached"
-            // A losing trade has maxTpReached 0. o and sl need a price above 0.
+            // A losing trade's record can have maxTpReached 0. o and sl need a price above 0.
             problem := "Set " + name + " above 0."
     // A reason can hold any text. readFields() reports a semicolon inside it.
     problem
@@ -408,7 +431,12 @@ parseRecord(string row, string listName) =>
     // Each value is na after a mistake in its field, or in a value it needs.
     float o = map.get(fieldProblems, "o") == "" ? readNumber(fieldOrBlank(fields, "o")) : na
     float sl = map.get(fieldProblems, "sl") == "" ? readNumber(fieldOrBlank(fields, "sl")) : na
+    float slBufferAmount = map.get(fieldProblems, "slBuffer") == "" ? readNumber(fieldOrBlank(fields, "slBuffer")) : na
     float maxTpReached = map.get(fieldProblems, "maxTpReached") == "" ? readNumber(fieldOrBlank(fields, "maxTpReached")) : na
+    float slBufferUsed = map.get(fieldProblems, "slBufferUsed") == "" ? readNumber(fieldOrBlank(fields, "slBufferUsed")) : na
+    if not na(slBufferUsed) and not na(slBufferAmount) and slBufferUsed > slBufferAmount
+        // The price can't use more than the whole SL buffer, so a larger number has a typo.
+        map.put(fieldProblems, "slBufferUsed", "Set slBufferUsed to slBuffer, " + formatNumber(slBufferAmount) + ", or less.")
     // A price difference times side is positive toward profit, for a Long and for a Short.
     int side = sl < o ? 1 : -1
     if not na(o) and not na(sl)
@@ -418,10 +446,13 @@ parseRecord(string row, string listName) =>
         else if slDistancePercent > maxSlDistanceInput
             // A lost or an extra digit puts sl far from o.
             map.put(fieldProblems, "sl", "Check sl. It sits " + str.tostring(slDistancePercent, "0.#") + "% from o, past Max SL distance in Settings.")
+        else if not na(slBufferAmount) and math.abs(o - sl) < slBufferAmount
+            // 1R holds the whole SL buffer, so an sl closer to o has a typo, such as a wrong digit.
+            map.put(fieldProblems, "sl", "Check sl. It sits " + formatNumber(math.abs(o - sl)) + " from o, closer than slBuffer, " + formatNumber(slBufferAmount) + ".")
         else if not na(maxTpReached) and maxTpReached > 0 and side * (maxTpReached - o) < 0
             // A typo in sl can flip the direction and put maxTpReached on sl's side of o. So can
             // a typo in maxTpReached, or a losing trade's exit price typed into maxTpReached.
-            map.put(fieldProblems, "sl", (side == 1 ? "sl under o makes this a Long. Fix sl, or set maxTpReached above o" : "sl above o makes this a Short. Fix sl, or set maxTpReached under o") + ", or to 0 for a losing trade.")
+            map.put(fieldProblems, "sl", (side == 1 ? "sl under o makes this a Long. Fix sl, or set maxTpReached above o" : "sl above o makes this a Short. Fix sl, or set maxTpReached under o") + ", or to 0.")
         if map.get(fieldProblems, "sl") != ""
             sl := na
     // o and sl set the direction and 1R.
@@ -439,25 +470,20 @@ parseRecord(string row, string listName) =>
     if not na(minTp) and minTp <= 0
         map.put(fieldProblems, "minTpR_Expected", "Move sl closer to o. minTp falls to 0 or under.")
         minTp := na
-    if not na(maxTpReached) and maxTpReached > 0
-        if na(be)
-            // The script checks maxTpReached against be. Without be, maxTpReached stays off
-            // the chart.
-            maxTpReached := na
-        else if side * (maxTpReached - readNumber(formatNumber(be))) < 0
-            // be in cents, as the message shows it, so typing that number passes. The exact be
-            // can have more decimals, such as 57,867.152.
-            map.put(fieldProblems, "maxTpReached", "Set maxTpReached at or past be, " + formatNumber(be) + ". For a losing trade, use maxTpReached: 0.")
-            maxTpReached := na
-    // maxTpR_Potential copies the number on the maxTpReached label, or 0 for a losing trade. The
-    // number stays unknown while a mistake hides maxTpReached.
-    string expectedMaxTpRPotential = na(maxTpReached) ? "" : maxTpReached == 0 ? "0" : formatMaxTpRPotential(o, sl, maxTpReached)
+    // maxTpR_Potential copies maxTpReached in R, or 0 when maxTpReached is 0. A mistake in
+    // maxTpReached leaves the number unknown. So does a mistake in o or sl, which set 1R, while
+    // maxTpReached is above 0.
+    string expectedMaxTpRPotential = na(maxTpReached) ? "" : maxTpReached == 0 ? "0" : hasDirection ? formatMaxTpRPotential(o, sl, maxTpReached) : ""
+    float maxTpRPotential = expectedMaxTpRPotential == "" ? na : str.tonumber(expectedMaxTpRPotential)
     float typedMaxTpRPotential = readNumber(fieldOrBlank(fields, "maxTpR_Potential"))
     if expectedMaxTpRPotential != "" and not array.includes(repeatedNames, "maxTpR_Potential")
+        // A typo can move maxTpReached under be and make the trade a losing one. The note shows
+        // that result while you type the number.
+        string losingNote = maxTpRPotential > 0 and isLosingMaxTpRPotential(maxTpRPotential, be, beR) ? " It's under beR " + formatR(beR) + ", so the trade counts as Losing." : ""
         if isBlank(fieldOrBlank(fields, "maxTpR_Potential"))
-            map.put(fieldProblems, "maxTpR_Potential", (map.contains(fields, "maxTpR_Potential") ? "Fill in maxTpR_Potential: " : "Add the maxTpR_Potential field: ") + expectedMaxTpRPotential + ".")
-        else if na(typedMaxTpRPotential) or typedMaxTpRPotential != str.tonumber(expectedMaxTpRPotential)
-            map.put(fieldProblems, "maxTpR_Potential", "Set maxTpR_Potential to " + expectedMaxTpRPotential + (maxTpReached == 0 ? " for a losing trade." : ", the number on the maxTpReached label."))
+            map.put(fieldProblems, "maxTpR_Potential", (map.contains(fields, "maxTpR_Potential") ? "Fill in maxTpR_Potential: " : "Add the maxTpR_Potential field: ") + expectedMaxTpRPotential + "." + losingNote)
+        else if na(typedMaxTpRPotential) or typedMaxTpRPotential != maxTpRPotential
+            map.put(fieldProblems, "maxTpR_Potential", "Set maxTpR_Potential to " + expectedMaxTpRPotential + (maxTpReached == 0 ? ", as maxTpReached is 0." : ", maxTpReached in R.") + losingNote)
     // A lost semicolon, colon, or name, or a misspelled name, leaves a field missing. Each missing
     // field that a part or another field's value explains gets one line in place of two.
     array<string> unexplainedNames = array.new<string>()
@@ -524,6 +550,7 @@ parseRecord(string row, string listName) =>
             minTpRExpected = minTpRExpected,
             minTp = minTp,
             maxTpReached = maxTpReached,
+            maxTpRPotential = maxTpRPotential,
             reason = fieldOrBlank(fields, "reason"),
             priceDetails = priceDetails
         )
@@ -628,7 +655,8 @@ drawCaption(int leftTime, float price, string caption, color ink, string labelSt
     array.push(captions, label.new(leftTime, price, caption, xloc = xloc.bar_time, color = background, style = labelStyle, textcolor = textColor, size = labelTextSizeInput, textalign = text.align_left, tooltip = details))
 
 // @function Draws one trade: its ranges, its open, BE, and minTp lines, and its labels. Skips
-//           the parts whose values are na. Reads the Drawing and Colors inputs.
+//           the parts whose values are na, and the maxTpReached range and label of a trade that
+//           didn't reach BE. Reads the Drawing and Colors inputs.
 // @param ep Trade to draw.
 // @param leftTime Left edge, UNIX time in milliseconds.
 // @param rightTime Right edge, UNIX time in milliseconds.
@@ -639,22 +667,24 @@ drawPosition(EntryPoint ep, int leftTime, int rightTime) =>
     // na marks a value the chart can't draw. The parts that use it stay off the chart.
     bool hasBe = not na(ep.be)
     bool hasMinTp = not na(ep.minTp)
-    // A trade that reached BE has a maxTpReached label. parseRecord() sets maxTpReached to na
-    // when it's above 0 and be is na.
-    bool hasMaxTpReached = not na(ep.maxTpReached) and ep.maxTpReached > 0
+    // maxTpR_Potential decides the result. Losing needs be, unless maxTpR_Potential is 0. Reached
+    // BE needs be, and Closed on BE and Reached minTp need both be and minTp. An unknown result
+    // fills no label.
     bool isLosing = isLosingTrade(ep)
-    // Without minTp, the result stays unknown, and neither the BE nor the maxTpReached label fills.
+    // A trade that reached BE draws the maxTpReached range and label. A losing trade draws neither:
+    // its tooltip lists a maxTpReached above 0.
+    bool isBeReached = hasReachedBe(ep)
     bool isMinTpReached = hasReachedMinTp(ep)
-    bool isClosedOnBe = hasMaxTpReached and hasMinTp and not isMinTpReached
+    bool isClosedOnBe = isBeReached and hasMinTp and not isMinTpReached
     // A known result fills one label: SL buffer for a losing trade, BE for a trade closed on BE,
     // and maxTpReached for a trade that reached minTp.
     drawRange(leftTime, rightTime, ep.o, ep.sl, slColorInput)
     drawLevel(leftTime, rightTime, ep.o, chart.fg_color)
     drawCaption(leftTime, ep.sl, ep.slBuffer == "" ? "SL buffer" : "SL buffer: $" + ep.slBuffer, slColorInput, label.style_label_right, details, isLosing)
     if hasBe
-        // Each label sits level with its price. If maxTpReached is close to BE, the BE label moves
-        // toward the open, so you can read both.
-        bool isMaxTpReachedNearBe = hasMaxTpReached and math.abs(ep.maxTpReached - ep.be) < MIN_LABEL_GAP_R * oneR(ep)
+        // Each label sits level with its price. If the maxTpReached label sits close to BE, the BE
+        // label moves toward the open, so you can read both.
+        bool isMaxTpReachedNearBe = isBeReached and math.abs(ep.maxTpReached - ep.be) < MIN_LABEL_GAP_R * oneR(ep)
         string towardOpenStyle = isLong ? label.style_label_upper_right : label.style_label_lower_right
         drawRange(leftTime, rightTime, ep.o, ep.be, beColorInput)
         drawLevel(leftTime, rightTime, ep.be, beColorInput)
@@ -665,9 +695,9 @@ drawPosition(EntryPoint ep, int leftTime, int rightTime) =>
     if not isBlank(ep.reason)
         // Past the SL edge: under a Long, above a Short.
         drawCaption(leftTime, ep.sl, ep.reason, chart.fg_color, isLong ? label.style_label_upper_left : label.style_label_lower_left, details, false)
-    if hasMaxTpReached
+    if isBeReached
         drawRange(leftTime, rightTime, ep.be, ep.maxTpReached, maxTpReachedColorInput)
-        drawCaption(leftTime, ep.maxTpReached, "maxTpReached: " + formatMaxTpRPotential(ep.o, ep.sl, ep.maxTpReached) + "R", maxTpReachedColorInput, label.style_label_right, details, isMinTpReached)
+        drawCaption(leftTime, ep.maxTpReached, "maxTpReached: " + formatR(ep.maxTpRPotential) + "R", maxTpReachedColorInput, label.style_label_right, details, isMinTpReached)
 
 // @function Checks that the chart can take one more trade's labels and lines. Counts the
 //           drawings in `captions` and `levels`.
@@ -712,7 +742,8 @@ if barstate.isfirst
     addTrades(MA200_1H_ROWS, "MA200", "1h", showMa200Input and show1hInput)
     addTrades(OTHER_ROWS, "Other", "", showOtherInput)
 
-    // The table shows the counts after you fix each mistake, so each trade has a maxTpReached.
+    // The table shows the counts after you fix each mistake, so each trade has a maxTpReached and
+    // a be, and counts as Losing or as Reached BE.
     int losing = 0
     int reachedMinTp = 0
     for ep in trades
