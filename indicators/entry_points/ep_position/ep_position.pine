@@ -11,7 +11,7 @@ indicator("EP Position", overlay = true, format = format.price, precision = 0, m
 // 1. In the indicator's More menu, choose Reset points. Click the entry price on the entry candle.
 // 2. Open Pine Logs. If it shows a warning, do what it says. Then copy the line under 👇 with its
 //    quotes and comma.
-// 3. Paste it at the end of one of the six lists below, above the final "".
+// 3. Paste it at the end of one of the seven lists below, above the final "".
 // 4. Replace each __ but maxTpR_Potential, then save the script.
 // 5. The table shows the number for maxTpR_Potential, such as Fill in maxTpR_Potential: 4.25.
 //    Type it into maxTpR_Potential, then save again.
@@ -78,7 +78,7 @@ indicator("EP Position", overlay = true, format = format.price, precision = 0, m
 // - Use a separate copy of the script for each market. Records have no symbol.
 // - If TradingView reports too many tokens, move some trades to a second copy.
 
-// TRADE LISTS: MA50 and MA200 trades, by timeframe.
+// TRADE LISTS: MA50 and MA200 trades, by timeframe, and Other for the rest.
 
 var array<string> MA50_1D_ROWS = array.from(
     "ts: 1796806800000; o: 48,154; slBuffer: 300; sl: 47,363; slBufferUsed: 0; beR: 2; minTpR_Expected: 3; maxTpReached: 51,081; maxTpR_Potential: 3.7; reason: Test 1: Long reached minTp",
@@ -108,6 +108,9 @@ var array<string> MA200_4H_ROWS = array.from(
     ""
 )
 var array<string> MA200_1H_ROWS = array.from(
+    ""
+)
+var array<string> OTHER_ROWS = array.from(
     ""
 )
 
@@ -151,6 +154,7 @@ bool showMa200Input = input.bool(true, "MA200", inline = "strategy", group = FIL
 bool showDayInput = input.bool(true, "1D", inline = "timeframe", group = FILTERS_GROUP)
 bool show4hInput = input.bool(true, "4h", inline = "timeframe", group = FILTERS_GROUP)
 bool show1hInput = input.bool(true, "1h", inline = "timeframe", group = FILTERS_GROUP, tooltip = "Choose which lists to draw and count. The chart timeframe stays the same.")
+bool showOtherInput = input.bool(true, "Other", group = FILTERS_GROUP, tooltip = "The Other list has no timeframe. 1D, 4h, and 1h don't affect it.")
 
 int widthInput = input.int(10, "Width, candles", minval = 1, group = DRAWING_GROUP, tooltip = "The drawing starts on the entry candle and runs this many candles to the right.")
 int opacityInput = input.int(15, "Background opacity, %", minval = 0, maxval = 100, step = 5, group = DRAWING_GROUP, tooltip = "One value for all three ranges. 0 is clear. 100 is solid and hides the candles and lines under it.")
@@ -530,13 +534,14 @@ parseRecord(string row, string listName) =>
 //           an earlier item in the list counts as a copy: it gets a problem and stays off the
 //           chart.
 // @param rows Source list of records.
-// @param strategy Strategy tag: MA50 or MA200.
-// @param sourceTimeframe Timeframe tag: 1D, 4h, or 1h.
-// @param isOn true when Settings show both the strategy and the timeframe.
+// @param strategy Strategy tag: MA50, MA200, or Other.
+// @param sourceTimeframe Timeframe tag: 1D, 4h, or 1h. Empty for Other, which has no timeframe.
+// @param isOn true when Settings show the list: both its strategy and its timeframe, or Other.
 // @returns (void)
 addTrades(array<string> rows, string strategy, string sourceTimeframe, bool isOn) =>
-    string listName = strategy + " · " + sourceTimeframe
-    string issuePrefix = strategy + " / " + sourceTimeframe + " / item "
+    bool hasTimeframe = sourceTimeframe != ""
+    string listName = strategy + (hasTimeframe ? " · " + sourceTimeframe : "")
+    string issuePrefix = strategy + (hasTimeframe ? " / " + sourceTimeframe : "") + " / item "
     // The item number of each ts in this list, to catch a record you pasted twice.
     map<int, int> itemByTs = map.new<int, int>()
     for [rowIndex, row] in rows
@@ -705,6 +710,7 @@ if barstate.isfirst
     addTrades(MA200_1D_ROWS, "MA200", "1D", showMa200Input and showDayInput)
     addTrades(MA200_4H_ROWS, "MA200", "4h", showMa200Input and show4hInput)
     addTrades(MA200_1H_ROWS, "MA200", "1h", showMa200Input and show1hInput)
+    addTrades(OTHER_ROWS, "Other", "", showOtherInput)
 
     // The table shows the counts after you fix each mistake, so each trade has a maxTpReached.
     int losing = 0

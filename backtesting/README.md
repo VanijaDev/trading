@@ -1,6 +1,6 @@
 # Backtesting
 
-Version 5, 2026-12-24. Each update raises the version: see "Versions of this guide" at the end.
+Version 6, 2026-12-28. Each update raises the version: see "Versions of this guide" at the end.
 
 You keep the EP Position backtest stats in the Google Sheet "Backtesting with AI", tab Sheet1. This folder explains the whole sheet and holds the scripts that changed and checked it.
 
@@ -391,7 +391,7 @@ A row inserted between two TPs widens the ranges in Win Rate, Best maxTpR_Potent
 
 ### Rename a record field
 
-The list formulas look for the field names `ts:` and `maxTpR_Potential:`. After you rename one of them in `FIELD_NAMES` (`indicators/entry_points/ep_position/ep_position.pine`, line 146):
+The list formulas look for the field names `ts:` and `maxTpR_Potential:`. After you rename one of them in `FIELD_NAMES` (`indicators/entry_points/ep_position/ep_position.pine`, line 149):
 
 1. In the sheet, open Edit > Find and replace, turn on "Also search within formulas", and replace the old name with the new one.
 2. Update the labels and notes that name the field, such as "Wins (maxTpR_Potential ≥ TP)".
@@ -421,7 +421,7 @@ Formulas replaced the hand-typed Total Trades, Losses, Max number of consecutive
 
 ### 2026-12-18: TP 3.5, 4.5 and 5.5
 
-maxTpR_Potential carries up to two decimals, and the MinTp input steps by 0.5R (`ep_position.pine`, line 171), so a half-step TP can earn more than the whole TPs next to it. The change added TP 3.5, 4.5 and 5.5 to each TP block, including BE, in the template and all six tables. It ran as one batch of 200 requests: 126 row inserts, 18 template cell writes, 42 copies into the tables and 14 number format resets. The batch ran on a copy of Sheet1 and passed the checks. The same batch on Sheet1 passed the same checks.
+maxTpR_Potential carries up to two decimals, and the MinTp input steps by 0.5R (`ep_position.pine`, line 175), so a half-step TP can earn more than the whole TPs next to it. The change added TP 3.5, 4.5 and 5.5 to each TP block, including BE, in the template and all six tables. It ran as one batch of 200 requests: 126 row inserts, 18 template cell writes, 42 copies into the tables and 14 number format resets. The batch ran on a copy of Sheet1 and passed the checks. The same batch on Sheet1 passed the same checks.
 
 ### 2026-12-18: cell colors
 
@@ -462,6 +462,10 @@ You approved two fixes in the note: `sl` of the last trade (116,410, now 117,410
 ## Versions of this guide
 
 Each update raises the version number at the top of this file and adds an entry here. The commit of each version carries the git tag `backtesting-vN`, such as `backtesting-v1`.
+
+### Version 6, 2026-12-28
+
+Follows the new Other list and its checkbox in EP Position: `FIELD_NAMES` is now on line 149 of `ep_position.pine`, and the MinTp input on line 175. `verify_sheet.py` and the snapshot stay the same.
 
 ### Version 5, 2026-12-24
 
