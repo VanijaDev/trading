@@ -1,8 +1,8 @@
 # Backtesting
 
-Version 8, 2026-12-29. Each update raises the version: see "Versions of this guide" at the end.
+Version 9, 2026-12-30. Each update raises the version: see "Versions of this guide" at the end.
 
-You keep the EP Position backtest stats in the Google Sheet "Backtesting with AI", tab MA50. This folder explains the whole tab and holds the scripts that changed and checked it.
+You keep the EP Position backtest stats in the Google Sheet "Backtesting with AI", tab MA50. The tab Template table holds the empty template. This folder explains both tabs and holds the scripts that changed and checked them.
 
 | File | Contents |
 |---|---|
@@ -20,7 +20,7 @@ You keep the EP Position backtest stats in the Google Sheet "Backtesting with AI
 5. Read the stats. Formulas count them for each TP from 2R to 6R, in half steps.
 6. Compare setups tested over the same months by their Best Net Profit (R), and setups tested over a different number of months by their Best Net Profit Annually (R).
 
-Column H of the sheet, "How to use", holds your own instructions:
+Column H of both tabs, "How to use", holds your own instructions:
 
 ```text
 1. Read notes with descriptions & examples
@@ -35,7 +35,7 @@ H3, H4 and H5 form the color key: the text in each of them explains the fill it 
 
 ### Header row and side columns
 
-Row 1 holds the headers Pair (A1), Timeframe (B1), Buffer, $ (C1), Details (G1), How to use (H1), Questions (I1) and Notes (J1).
+Row 1 of MA50 holds the headers Pair (A1), Timeframe (B1), Buffer, $ (C1), Details (G1), How to use (H1), Questions (I1) and Notes (J1).
 
 - A:C: the titles above the tables. "Title rows and row groups" explains them.
 - G2:G3, Details: "BE: 2R" and "min TP: 3R".
@@ -43,27 +43,29 @@ Row 1 holds the headers Pair (A1), Timeframe (B1), Buffer, $ (C1), Details (G1),
 - I, Questions: your open questions.
 - J, Notes: your remarks on the tests.
 
+Rows 6 to 15 are blank, so you can add lines there without moving the tables. Template table has How to use in the same cells, H1:H5, and none of the other headers.
+
 ### Tables
 
-MA50 holds a template and 12 tables. The template uses column E. Each table has room for four setups, one per column in E:H.
+MA50 holds 12 tables. Each table has room for four setups, one per column in E:H. The template has its own tab, Template table, and one setup column, E.
 
-Each section starts at a base row R, the row with "STF: N; BE: 2R; min TP: 3R" in column D. The template's base row reads "STF: _; BE: _R; min TP: _R".
+The template and each table form a section, and all sections have the same rows. Each section starts at a base row R, the row with "STF: N; BE: 2R; min TP: 3R" in column D. The template's base row reads "STF: _; BE: _R; min TP: _R".
 
 | Base row R | Pair | Timeframe | SL buffer | STF | List cells |
 |---|---|---|---|---|---|
-| 2 | Template | | | | E75 |
-| 84 | BTC / USD | 1D | $1,000 | 2 | E157:H157 |
-| 161 | BTC / USD | 1D | $1,000 | 1 | E234:H234 |
-| 238 | BTC / USD | 1D | $500 | 2 | E311:H311 |
-| 315 | BTC / USD | 1D | $500 | 1 | E388:H388 |
-| 394 | BTC / USD | 4h | $500 | 2 | E467:H467 |
-| 471 | BTC / USD | 4h | $500 | 1 | E544:H544 |
-| 548 | BTC / USD | 4h | $300 | 2 | E621:H621 |
-| 625 | BTC / USD | 4h | $300 | 1 | E698:H698 |
-| 704 | BTC / USD | 1h | $300 | 2 | E777:H777 |
-| 781 | BTC / USD | 1h | $300 | 1 | E854:H854 |
-| 858 | BTC / USD | 1h | $200 | 2 | E931:H931 |
-| 935 | BTC / USD | 1h | $200 | 1 | E1008:H1008 |
+| 2, in Template table | Template | | | | E75 |
+| 22 | BTC / USD | 1D | $1,000 | 2 | E95:H95 |
+| 99 | BTC / USD | 1D | $1,000 | 1 | E172:H172 |
+| 176 | BTC / USD | 1D | $500 | 2 | E249:H249 |
+| 253 | BTC / USD | 1D | $500 | 1 | E326:H326 |
+| 332 | BTC / USD | 4h | $500 | 2 | E405:H405 |
+| 409 | BTC / USD | 4h | $500 | 1 | E482:H482 |
+| 486 | BTC / USD | 4h | $300 | 2 | E559:H559 |
+| 563 | BTC / USD | 4h | $300 | 1 | E636:H636 |
+| 642 | BTC / USD | 1h | $300 | 2 | E715:H715 |
+| 719 | BTC / USD | 1h | $300 | 1 | E792:H792 |
+| 796 | BTC / USD | 1h | $200 | 2 | E869:H869 |
+| 873 | BTC / USD | 1h | $200 | 1 | E946:H946 |
 
 Row R+1 (Metric) names the setups. N is the STF number in the table's base row:
 
@@ -86,16 +88,16 @@ You grouped the rows under the titles on three levels:
 
 | Level | Title row | Rows in the group |
 |---|---|---|
-| Pair | 78: BTC / USD | 79 to 1008 |
-| Timeframe | 80: 1D | 81 to 388 |
-| Timeframe | 390: 4h | 391 to 698 |
-| Timeframe | 700: 1h | 701 to 1008 |
-| SL buffer | 82: 1D, $1,000 | 83 to 234 |
-| SL buffer | 236: 1D, $500 | 237 to 388 |
-| SL buffer | 392: 4h, $500 | 393 to 544 |
-| SL buffer | 546: 4h, $300 | 547 to 698 |
-| SL buffer | 702: 1h, $300 | 703 to 854 |
-| SL buffer | 856: 1h, $200 | 857 to 1008 |
+| Pair | 16: BTC / USD | 17 to 946 |
+| Timeframe | 18: 1D | 19 to 326 |
+| Timeframe | 328: 4h | 329 to 636 |
+| Timeframe | 638: 1h | 639 to 946 |
+| SL buffer | 20: 1D, $1,000 | 21 to 172 |
+| SL buffer | 174: 1D, $500 | 175 to 326 |
+| SL buffer | 330: 4h, $500 | 331 to 482 |
+| SL buffer | 484: 4h, $300 | 485 to 636 |
+| SL buffer | 640: 1h, $300 | 641 to 792 |
+| SL buffer | 794: 1h, $200 | 795 to 946 |
 
 Each SL buffer group holds two tables: STF 2, then STF 1 with its own title row. A group's title row stands above the group, so you still see that title after you collapse the group.
 
@@ -149,7 +151,7 @@ The color key in H3:H5 gives three fills a meaning:
 
 The Metric row (R+1) has a dark green fill, #38761d, with bold white text. In the rows under it, the cells without a blue or yellow fill alternate: white at even offsets from R (R+2, R+4 and so on), and light grey, #f3f3f3, at odd offsets (R+3, R+5 and so on).
 
-F3:F75, next to the template, has a pink fill, #f4cccc, and no text.
+In Template table, F3:F75, next to the template, has a pink fill, #f4cccc, and no text.
 
 Each color is the cell's own fill, so a copy of the rows inside this spreadsheet carries it. After you insert a row, set the fills by hand where the white and grey rows no longer alternate.
 
@@ -161,7 +163,7 @@ The Indicator EP Array cell (row R+73) of each table column holds one setup's tr
 "ts: 1795964400000; o: 56,399; slBuffer: 300; sl: 55,699; slBufferUsed: 120; beR: 2; minTpR_Expected: 3; maxTpReached: 59,899; maxTpR_Potential: 5; reason: Bounce from MA50",
 ```
 
-The note on H3 in the sheet holds your required format example: three comment lines that start with `//` (Strategy, SL buffer and BE), followed by the records.
+The note on H3, in both tabs, holds your required format example: three comment lines that start with `//` (Strategy, SL buffer and BE), followed by the records.
 
 | Field | Meaning, from the header of `ep_position.pine` |
 |---|---|
@@ -338,7 +340,7 @@ The formula doesn't round. The cell stays blank for a list with no trades, and w
 
 ## Formulas
 
-The template's formulas in column E, as the sheet holds them. Each table holds the same formulas, moved to its own columns and rows.
+The formulas in column E of Template table, as the sheet holds them. Each table in MA50 holds the same formulas, moved to its own columns and rows.
 
 Total Trades, E7:
 
@@ -407,6 +409,13 @@ Each formula uses relative row references, with `$D` to fix the TP column. That 
 5. Group the new rows on the levels listed in "Title rows and row groups".
 6. Run the steps in "Check the sheet". `verify_sheet.py` finds the new table by its labels in column D, as long as the table keeps its rows in the same order.
 
+To start from the template instead, take these steps in place of 2 to 4:
+
+1. Type the SL buffer title in column C. Leave one blank row above it and one under it.
+2. Copy D2:E75 from Template table and paste it in column D, two rows under the title.
+3. Copy the new cells of column E into F:H.
+4. Fill in the STF line, the setup names, the inputs and the lists.
+
 ### Test another TP
 
 Type the new TP over an old one, such as 7 over 6, in all six TP blocks of the table. Keep the TPs in ascending order: on a tie, Best maxTpR_Potential shows the first one. `verify_sheet.py` expects the nine TPs listed in "Rows in each section" and reports any other one.
@@ -415,7 +424,7 @@ Type the new TP over an old one, such as 7 over 6, in all six TP blocks of the t
 
 The 2026-12-18 change took steps 1 to 4, and `scripts/build_half_tp_batch.py` sent them as one batch:
 
-1. Insert one row inside each TP block of the template and of each table, between two TPs.
+1. Insert one row inside each TP block of the template in Template table and of each table in MA50, between two TPs.
 2. Type the TP value into column D of each new row.
 3. Write the template's formulas in the new rows from the patterns in the Formulas section.
 4. Paste the template's TP blocks into each table's E:H as formulas, without formats.
@@ -428,7 +437,7 @@ A row inserted between two TPs widens the ranges in Win Rate, Best maxTpR_Potent
 
 The list formulas look for the field names `ts:`, `beR` and `maxTpR_Potential:`. After you rename one of them in `FIELD_NAMES` (`indicators/entry_points/ep_position/ep_position.pine`, line 152):
 
-1. In the sheet, open Edit > Find and replace, turn on "Match case" and "Also search within formulas", and replace the old name with the new one. Without "Match case", a search for beR also finds the ber in "Max number of consecutive losses".
+1. In the sheet, open Edit > Find and replace, turn on "Match case" and "Also search within formulas", and replace the old name with the new one in Template table and in MA50. Without "Match case", a search for beR also finds the ber in "Max number of consecutive losses".
 2. Update the labels and notes that name the field, such as "Wins (maxTpR_Potential ≥ TP)".
 3. In `scripts/verify_sheet.py`, replace the old name with the new one everywhere, with matching case.
 
@@ -442,11 +451,11 @@ Rows pasted into a spreadsheet of another account lose their colors. Copy the wh
 
 ## Check the sheet
 
-1. Read MA50 with the Google Sheets connector: `get_spreadsheet`, range `MA50!A1:J<last row>`, with the fields listed at the top of `scripts/verify_sheet.py`. Save the result to a file.
+1. Read both tabs in one call with the Google Sheets connector: `get_spreadsheet`, ranges `'Template table'!A1:J75` and `MA50!A1:J<last row>`, with the fields listed at the top of `scripts/verify_sheet.py`. Save the result to a file.
 2. Run `python3 -I backtesting/scripts/verify_sheet.py <file>`.
-3. Look for `problems: 0`. Each problem line names a cell and what the script found wrong there.
+3. Look for `problems: 0`. Each problem line names a tab, a cell and what the script found wrong there.
 
-On 2026-12-29 the script checked 2,989 numbers: 61 rows in each of the 49 columns. It doesn't check the cell colors, the title rows or the row groups.
+On 2026-12-30 the script checked 2,989 numbers: 61 rows in each of the 49 setup columns, 1 in Template table and 48 in MA50. It doesn't check the cell colors, the title rows or the row groups.
 
 ## Sheet history
 
@@ -527,9 +536,24 @@ The last four trades had an `o` outside their entry candle:
 
 maxTpR_Potential follows the new prices. No stat changed: the three losing trades stay under 2R, and the trade of Nov 5, 2026 stays a win at each TP.
 
+### 2026-12-30: the template in its own tab
+
+The template stood on top of MA50. You asked for it in a tab of its own, and for 10 blank rows above "BTC / USD", so a new line there doesn't move the tables.
+
+- Template table got the template in the same cells as before, D2:F75, and a copy of How to use, H1:H5.
+- MA50 kept Details, How to use, Questions and Notes. The change cleared D2:F75 and deleted rows 6 to 67, so each title, table and row group moved up 62 rows. The tab went from 1,596 to 1,534 rows.
+
+The batch ran on a copy of MA50 first and passed the checks there. After it ran on MA50, each cell outside the template had the same value, formula, result, note and format as before, with the formulas pointing 62 rows higher. No stat changed.
+
 ## Versions of this guide
 
 Each update raises the version number at the top of this file and adds an entry here. The commit of each version carries the git tag `backtesting-vN`, such as `backtesting-v1`.
+
+### Version 9, 2026-12-30
+
+Matches the sheet after the change of 2026-12-30: the tab Template table, the blank rows 6 to 15 in MA50, and the new rows of the tables, lists, titles and groups. Adds how to start a table from the template. The snapshot stays the one of 2026-12-18.
+
+`verify_sheet.py` reads both tabs from one file, names the tab in each problem line, and reports a tab without sections.
 
 ### Version 8, 2026-12-29
 

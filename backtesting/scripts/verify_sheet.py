@@ -2,10 +2,12 @@
 
 Usage: python3 -I verify_sheet.py GRID.json
 
-GRID.json is a get_spreadsheet read of the tab MA50 with grid data: the file the Google
-Sheets connector saves ({"content": {"sheets": [...]}}) or a Sheets API response
-({"sheets": [...]}). Read the range MA50!A1:J<last row> with these fields:
+GRID.json is a get_spreadsheet read of the tabs Template table and MA50 with grid data: the
+file the Google Sheets connector saves ({"content": {"sheets": [...]}}) or a Sheets API
+response ({"sheets": [...]}). Read both tabs in one call, with the ranges
+'Template table'!A1:J75 and MA50!A1:J<last row>, and these fields:
 
+    sheets.properties.title
     sheets.properties.gridProperties
     sheets.data.startRow
     sheets.data.startColumn
@@ -16,9 +18,9 @@ Sheets connector saves ({"content": {"sheets": [...]}}) or a Sheets API response
     sheets.data.rowData.values.userEnteredFormat.textFormat
 
 The script finds each section by its labels in column D, such as "Total Trades" five
-rows under the section's base row R. The section at R = 2 is the template and uses
-column E. Each other section is a table and uses columns E:H. For each section and
-column the script checks:
+rows under the section's base row R. The section in Template table is the template, at
+R = 2, and uses column E. Each section in MA50 is a table and uses columns E:H. For each
+section and column the script checks:
 
 1. The STF line in column D (R), and its number in the table's setup names (R+1).
 2. The labels in column D, their notes against the template's notes, and the TP values
@@ -38,7 +40,8 @@ import re
 import sys
 
 COLS = "ABCDEFGHIJ"
-TEMPLATE = 2  # base row of the template
+TEMPLATE_TAB, TABLES_TAB = "Template table", "MA50"
+TEMPLATE = 2  # base row of the template in its tab
 TPS = [2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6]
 # The layout: column D label per offset from a section's base row. The TP rows of a block
 # follow its label. The offsets below come from this table.
@@ -76,19 +79,22 @@ def load(path):
     """Read a grid read file.
 
     @param path Path to the JSON file.
-    @returns The sheet object, and a dict that maps (row, column index) to the cell; rows
-             count from 1 and column A is 0.
+    @returns A dict that maps each tab's name to the tab's grid size and cells. The cells are
+             a dict that maps (row, column index) to the cell; rows count from 1 and column A
+             is 0.
     """
     with open(path, encoding="utf-8") as f:
         data = json.load(f)
-    sheet = data.get("content", data)["sheets"][0]
-    cells = {}
-    for block in sheet.get("data", []):
-        start, col0 = block.get("startRow", 0), block.get("startColumn", 0)
-        for i, row in enumerate(block.get("rowData", [])):
-            for c, cell in enumerate(row.get("values", [])):
-                cells[(start + i + 1, col0 + c)] = cell
-    return sheet, cells
+    tabs = {}
+    for sheet in data.get("content", data)["sheets"]:
+        cells = {}
+        for block in sheet.get("data", []):
+            start, col0 = block.get("startRow", 0), block.get("startColumn", 0)
+            for i, row in enumerate(block.get("rowData", [])):
+                for c, cell in enumerate(row.get("values", [])):
+                    cells[(start + i + 1, col0 + c)] = cell
+        tabs[sheet["properties"]["title"]] = sheet["properties"].get("gridProperties"), cells
+    return tabs
 
 
 def entered(cell):
@@ -211,29 +217,30 @@ def expected_values(trades, sl, months):
     return values
 
 
-def check_labels(cells, R, columns, bad):
+def check_labels(cells, R, columns, template, bad):
     """Check column D and the setup names of one section.
 
-    @param cells Cell map from load().
+    @param cells Cell map of the section's tab, from load().
     @param R Base row of the section.
     @param columns Column letters to check.
+    @param template Cell map of the tab Template table.
     @param bad Function that records a problem message.
     """
     line = entered(cells.get((R, 3)))
     stf = re.match(r"STF: (\w+); BE: [\w.]+; min TP: [\w.]+$", str(line))
     if not stf:
         bad(f"D{R}: want 'STF: N; BE: NR; min TP: NR', got {line!r}")
-    elif R != TEMPLATE:
+    elif cells is not template:
         for X in columns:
             name = entered(cells.get((R + 1, COLS.index(X))))
             if name and f"STF ({stf.group(1)})" not in str(name):
                 bad(f"{X}{R + 1}: {name!r} doesn't name STF ({stf.group(1)}), the number in D{R}")
     for off, label in LABELS.items():
-        cell, model = cells.get((R + off, 3)) or {}, cells.get((TEMPLATE + off, 3)) or {}
+        cell, model = cells.get((R + off, 3)) or {}, template.get((TEMPLATE + off, 3)) or {}
         if entered(cell) != label:
             bad(f"D{R + off}: want {label!r}, got {entered(cell)!r}")
         if cell.get("note") != model.get("note"):
-            bad(f"D{R + off}: the note differs from the template's note in D{TEMPLATE + off}")
+            bad(f"D{R + off}: the note differs from the template's note, D{TEMPLATE + off} in {TEMPLATE_TAB}")
     for start in BLOCKS:
         for i, tp in enumerate(TPS):
             cell = cells.get((R + start + i, 3))
@@ -246,7 +253,7 @@ def check_labels(cells, R, columns, bad):
 def check_column(cells, R, X, bad):
     """Check the formulas, numbers and formats of one setup.
 
-    @param cells Cell map from load().
+    @param cells Cell map of the section's tab, from load().
     @param R Base row of the section.
     @param X Column letter of the setup.
     @param bad Function that records a problem message.
@@ -302,19 +309,24 @@ def main(path):
     @param path Path to the JSON file.
     @returns The exit status: 0 with no problems, 1 with problems.
     """
-    sheet, cells = load(path)
+    tabs = load(path)
     problems = []
-    print("grid:", sheet.get("properties", {}).get("gridProperties"))
-    # Any label finds its section, so a section with a damaged label still gets its checks.
-    bases = sorted({r - ROW[entered(cell)] for (r, c), cell in cells.items() if c == 3 and entered(cell) in ROW})
-    print("sections (base rows):", bases)
-    if TEMPLATE not in bases:
-        problems.append(f"no template labels in column D under base row {TEMPLATE}")
     checked = 0
-    for R in bases:
-        columns = "E" if R == TEMPLATE else "EFGH"
-        check_labels(cells, R, columns, problems.append)
-        checked += sum(check_column(cells, R, X, problems.append) for X in columns)
+    template = tabs.get(TEMPLATE_TAB, (None, {}))[1]
+    for tab, columns in ((TEMPLATE_TAB, "E"), (TABLES_TAB, "EFGH")):
+        grid, cells = tabs.get(tab, (None, {}))
+        # Any label finds its section, so a section with a damaged label still gets its checks.
+        bases = sorted({r - ROW[entered(cell)] for (r, c), cell in cells.items() if c == 3 and entered(cell) in ROW})
+        print(f"{tab}: grid {grid}, sections (base rows) {bases}")
+        found = []
+        if not bases:
+            found.append("no section in this file")
+        elif tab == TEMPLATE_TAB and bases != [TEMPLATE]:
+            found.append(f"D{TEMPLATE}: want the template at this base row and no other section, got {bases}")
+        for R in bases:
+            check_labels(cells, R, columns, template, found.append)
+            checked += sum(check_column(cells, R, X, found.append) for X in columns)
+        problems += [f"{tab}, {message}" for message in found]
     print("numbers checked:", checked)
     print("problems:", len(problems))
     for p in problems[:100]:
