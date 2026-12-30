@@ -1,6 +1,6 @@
 # Backtesting
 
-Version 7, 2026-12-29. Each update raises the version: see "Versions of this guide" at the end.
+Version 8, 2026-12-29. Each update raises the version: see "Versions of this guide" at the end.
 
 You keep the EP Position backtest stats in the Google Sheet "Backtesting with AI", tab MA50. This folder explains the whole tab and holds the scripts that changed and checked it.
 
@@ -508,9 +508,32 @@ Each stat for TP 3 to 6 stayed the same. In the first setup of the first table (
 
 The change went into the tab "Test maxTpReached update" first and passed the checks there. One batch of 86 requests then took it to MA50: 13 row inserts, 13 copies of the stat rows from the test tab, 58 replacements in the lists, and 2 requests that hid the new rows in the collapsed 4h and 1h groups. Rows that a batch inserts into a collapsed group stay visible until you hide them. The batch ran on a copy of MA50 first, and passed the same checks there and on MA50.
 
+### 2026-12-29: corrections in five trades
+
+A check against Coinbase candles found wrong values in 18 records of five trades. You approved these corrections (entry times in UTC):
+
+| Entry | Lists | Correction |
+|---|---|---|
+| Mar 13, 2025 09:00 | E467, E544, E621, E698 | `slBufferUsed` 500 or 300, now 0: price didn't reach the SL buffer |
+| Nov 10, 2025 21:00 | E544, F544, E698, F698 | `maxTpReached` 105,222, now 105,464 |
+| Jan 28, 2026 07:00 | E467, F467, E621, F621 | `maxTpReached` 88,733, now 89,195 |
+| Nov 5, 2026 12:00 | E234, F234, E388, F388 | `o` 80,347, now 80,302 |
+| Nov 24, 2026 00:45 | E854, E1008 | `maxTpReached` 61,603, now 61,170 |
+
+The last four trades had an `o` outside their entry candle:
+
+- Three of them are losing trades: Nov 10, 2025, Jan 28, 2026 and Nov 24, 2026. The old maxTpReached counted from the entry candle. The new one counts from the moment price first hits `o`, as in the other losing trades.
+- On Nov 5, 2026, price last hit 80,347 at 10:31, before the entry candle opened, and it hadn't come back by 2026-12-29. 80,302 is the open of that candle.
+
+maxTpR_Potential follows the new prices. No stat changed: the three losing trades stay under 2R, and the trade of Nov 5, 2026 stays a win at each TP.
+
 ## Versions of this guide
 
 Each update raises the version number at the top of this file and adds an entry here. The commit of each version carries the git tag `backtesting-vN`, such as `backtesting-v1`.
+
+### Version 8, 2026-12-29
+
+Adds the corrections in five trades to "Sheet history". `verify_sheet.py` and the snapshot stay the same.
 
 ### Version 7, 2026-12-29
 
