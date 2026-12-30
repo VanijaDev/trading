@@ -1,6 +1,6 @@
 # Backtesting
 
-Version 9, 2026-12-30. Each update raises the version: see "Versions of this guide" at the end.
+Version 10, 2026-12-30. Each update raises the version: see "Versions of this guide" at the end.
 
 You keep the EP Position backtest stats in the Google Sheet "Backtesting with AI", tab MA50. The tab Template table holds the empty template. This folder explains both tabs and holds the scripts that changed and checked them.
 
@@ -545,9 +545,26 @@ The template stood on top of MA50. You asked for it in a tab of its own, and for
 
 The batch ran on a copy of MA50 first and passed the checks there. After it ran on MA50, each cell outside the template had the same value, formula, result, note and format as before, with the formulas pointing 62 rows higher. No stat changed.
 
+### 2026-12-30: maxTpReached of one trade
+
+You asked for a correction in the short of Aug 23, 2025 01:00 UTC:
+
+| Lists | SL buffer | `maxTpReached` | `maxTpR_Potential` |
+|---|---|---|---|
+| E405, F405, E482, F482 | $500 | 108,670, now 107,250 | 4.94, now 5.86 |
+| E559, F559, E636, F636 | $300 | 108,670, now 107,250 | 5.67, now 6.72 |
+
+108,670 was the low of Aug 26. On Coinbase candles, price fell to 107,250 on Sep 1 at 04:45 UTC, and first came back to `o`, 116,361, on Sep 12 at 00:50 UTC.
+
+In the $500 setups, Net Profit (R) rose by 5 at TP 5 and by 5.5 at TP 5.5. In the $300 setups, it rose by 6 at TP 6. Best Net Profit (R) stayed the same in all eight setups.
+
 ## Versions of this guide
 
 Each update raises the version number at the top of this file and adds an entry here. The commit of each version carries the git tag `backtesting-vN`, such as `backtesting-v1`.
+
+### Version 10, 2026-12-30
+
+Adds the correction of one maxTpReached to "Sheet history". `verify_sheet.py` and the snapshot stay the same.
 
 ### Version 9, 2026-12-30
 
